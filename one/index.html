@@ -6,6 +6,8 @@
     <title>Lighthouse English - Quản Lý & Nhận Xét Học Sinh</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Supabase JS Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -47,15 +49,21 @@
                 <!-- Logo & Tên Trung Tâm -->
                 <div class="flex flex-col sm:flex-row items-center space-y-3 sm:space-y-0 sm:space-x-5 text-center sm:text-left">
                     <img src="Logo tròn Lien (1).png" alt="Lighthouse English Logo" 
-                         class="w-28 h-28 md:w-36 md:h-36 object-contain rounded-full border-4 border-white shadow-xl bg-white p-1.5 transform hover:scale-105 transition duration-300"
+                         class="w-24 h-24 md:w-32 md:h-32 object-contain rounded-full border-4 border-white shadow-xl bg-white p-1.5 transform hover:scale-105 transition duration-300"
                          onerror="this.src='https://via.placeholder.com/150?text=Lighthouse'">
                     <div>
-                        <div class="inline-block bg-sky-400/30 text-sky-100 text-xs px-3 py-1 rounded-full font-semibold uppercase tracking-wider mb-1.5">
-                            Lighthouse English By Ms Linda
+                        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1.5">
+                            <span class="inline-block bg-sky-400/30 text-sky-100 text-xs px-3 py-1 rounded-full font-semibold uppercase tracking-wider">
+                                Lighthouse English By Ms Linda
+                            </span>
+                            <!-- Trạng thái đồng bộ đám mây -->
+                            <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 bg-white/15 text-xs px-2.5 py-1 rounded-full font-medium">
+                                <i class="fas fa-spinner fa-spin"></i> Đang kết nối...
+                            </span>
                         </div>
                         <h1 id="displayClassName" class="text-2xl sm:text-3xl font-extrabold tracking-tight">LỚP FLYERS 7</h1>
                         <p id="displaySchedule" class="text-sky-100 text-sm mt-1 flex items-center justify-center sm:justify-start gap-1">
-                            <i class="far font-normal fa-clock"></i> Lịch học: 19:30 Thứ Ba – Thứ Sáu
+                            <i class="far font-normal fa-clock"></i> Lịch học: Đang tải...
                         </p>
                     </div>
                 </div>
@@ -63,32 +71,33 @@
                 <!-- Chế độ Giáo Viên & Bộ Lọc -->
                 <div class="flex flex-col items-end gap-3 w-full sm:w-auto">
                     <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+                        <button onclick="openMonthlySummary()" class="bg-teal-500 hover:bg-teal-600 text-white font-semibold px-3 py-2 rounded-xl text-sm transition-all shadow flex items-center gap-1.5">
+                            <i class="fas fa-chart-line"></i> Tổng Kết Tháng
+                        </button>
                         <button onclick="window.print()" class="bg-white/10 hover:bg-white/20 text-white border border-white/30 font-semibold px-3 py-2 rounded-xl text-sm transition-all flex items-center gap-1.5">
-                            <i class="fas fa-print"></i> In Báo Cáo
+                            <i class="fas fa-print"></i> In
                         </button>
                         <button id="toggleEditBtn" onclick="toggleEditMode()" class="bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold px-4 py-2 rounded-xl text-sm transition-all shadow flex items-center gap-2">
                             <i class="fas fa-edit"></i> <span id="editBtnText">Chế độ Sửa</span>
                         </button>
                     </div>
 
-                    <!-- Filter Controls with Labels -->
+                    <!-- Filter Controls -->
                     <div class="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto bg-white/10 backdrop-blur-md p-2 rounded-2xl">
                         <!-- Chọn Lớp -->
                         <div class="flex items-center gap-2 w-full sm:w-auto">
                             <label class="text-xs font-bold text-sky-100 uppercase whitespace-nowrap"><i class="fas fa-school"></i> Lớp:</label>
                             <select id="classSelect" onchange="changeClass(this.value)" class="bg-white text-slate-800 text-sm font-semibold rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-sky-300 shadow-sm border-0 w-full sm:w-auto">
-                                <!-- Dynamic Options -->
                             </select>
                         </div>
 
-                        <!-- Chọn Buổi Học / Unit -->
+                        <!-- Chọn Buổi Học -->
                         <div class="flex items-center gap-2 w-full sm:w-auto">
                             <label class="text-xs font-bold text-sky-100 uppercase whitespace-nowrap"><i class="fas fa-calendar-alt"></i> Buổi:</label>
                             <select id="unitSelect" onchange="changeUnit(this.value)" class="bg-white text-slate-800 text-sm font-semibold rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-sky-300 shadow-sm border-0 w-full sm:w-auto">
-                                <!-- Dynamic Units -->
                             </select>
-                            <button onclick="addNewUnit()" title="Thêm buổi học mới" class="bg-sky-500 hover:bg-sky-600 text-white p-1.5 rounded-lg text-xs font-bold shadow">
-                                <i class="fas fa-plus"></i>
+                            <button onclick="openNewSessionModal()" title="Thêm buổi học mới" class="bg-emerald-500 hover:bg-emerald-600 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow flex items-center gap-1 whitespace-nowrap">
+                                <i class="fas fa-plus"></i> Buổi mới
                             </button>
                         </div>
                     </div>
@@ -114,28 +123,37 @@
                 <button onclick="openAddStudentModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 shadow-sm">
                     <i class="fas fa-user-plus"></i> Thêm Học Sinh
                 </button>
-                <button onclick="openMonthlySummary()" class="bg-teal-600 hover:bg-teal-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 shadow-sm">
-                    <i class="fas fa-chart-line"></i> Tổng Kết Tháng
+                <button onclick="deleteCurrentSession()" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 shadow-sm">
+                    <i class="fas fa-calendar-times"></i> Xóa Buổi Này
                 </button>
                 <button onclick="exportJSONData()" class="bg-violet-600 hover:bg-violet-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 shadow-sm">
-                    <i class="fas fa-code"></i> Xuất JSON
+                    <i class="fas fa-download"></i> Sao Lưu JSON
                 </button>
-                <button onclick="resetData()" class="bg-slate-600 hover:bg-slate-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 shadow-sm">
-                    <i class="fas fa-undo"></i> Khôi Phục Mặc Định
-                </button>
+                <label class="bg-fuchsia-600 hover:bg-fuchsia-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 shadow-sm cursor-pointer">
+                    <i class="fas fa-upload"></i> Khôi Phục JSON
+                    <input type="file" id="importJsonInput" accept=".json" class="hidden" onchange="importJSONData(event)">
+                </label>
             </div>
         </div>
     </div>
 
     <!-- NỘI DUNG CHÍNH -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-5">
 
-        <!-- THÔNG BÁO TIỆN ÍCH -->
-        <div class="bg-sky-50 border border-sky-200 text-sky-800 px-4 py-3 rounded-2xl mb-6 text-sm flex items-center justify-between no-print">
-            <div class="flex items-center gap-2">
-                <i class="fas fa-info-circle text-sky-600 text-base"></i>
-                <span>Quản lý theo buổi: Chọn buổi học ở menu trên, mọi nhận xét sẽ được lưu riêng cho từng buổi và tổng hợp tự động vào cuối tháng!</span>
+        <!-- KHUNG NỘI DUNG BÀI HỌC CỦA BUỔI HIỆN TẠI -->
+        <div class="bg-white border border-sky-200 rounded-2xl p-4 sm:p-5 card-shadow">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-2 text-sky-900 font-bold text-sm sm:text-base">
+                    <i class="fas fa-book-open text-sky-600"></i>
+                    <span id="sessionBannerTitle">Nội dung buổi học</span>
+                </div>
+                <button id="editLessonBtn" onclick="editSessionContent()" class="hidden no-print bg-sky-100 hover:bg-sky-200 text-sky-800 px-3 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1 self-start sm:self-auto">
+                    <i class="fas fa-edit"></i> Sửa nội dung bài học
+                </button>
             </div>
+            <p id="sessionBannerContent" class="text-slate-600 text-sm whitespace-pre-line leading-relaxed">
+                Chưa cập nhật nội dung bài học cho buổi này.
+            </p>
         </div>
 
         <!-- BẢNG DANH SÁCH HỌC SINH -->
@@ -146,26 +164,57 @@
                         <tr class="bg-sky-900 text-white text-xs uppercase tracking-wider">
                             <th class="py-4 px-4 text-center w-12">STT</th>
                             <th class="py-4 px-4">Học Sinh</th>
-                            <th class="py-4 px-4">Thông Tin Phụ Huynh</th>
+                            <th class="py-4 px-4">Phụ Huynh</th>
                             <th class="py-4 px-4 text-center">Vắng</th>
                             <th class="py-4 px-4">Thái Độ Học Tập</th>
-                            <th class="py-4 px-4">Tinh Thần Học</th>
+                            <th class="py-4 px-4">Nhận Xét Buổi Học</th>
                             <th class="py-4 px-4">Bài Tập Về Nhà</th>
                             <th class="py-4 px-4 text-center no-print">Thao Tác</th>
                         </tr>
                     </thead>
                     <tbody id="studentTableBody" class="divide-y divide-slate-100 text-sm">
-                        <!-- Student Rows Rendered Here -->
                     </tbody>
                 </table>
             </div>
         </div>
     </main>
 
+    <!-- MODAL TẠO BUỔI HỌC MỚI -->
+    <div id="newSessionModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl p-6 border border-sky-100">
+            <div class="flex justify-between items-center mb-4 border-b pb-3">
+                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fas fa-calendar-plus text-emerald-600"></i> Tạo Buổi Học Mới
+                </h3>
+                <button onclick="closeNewSessionModal()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times"></i></button>
+            </div>
+            <form onsubmit="handleNewSessionSubmit(event)" class="space-y-4 text-sm">
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Ngày học:</label>
+                    <input type="date" id="newSessionDate" required class="w-full border rounded-xl px-3 py-2 focus:ring-2 focus:ring-sky-400 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Tên buổi / Unit:</label>
+                    <input type="text" id="newSessionTitle" required placeholder="VD: Unit 2 - My School" class="w-full border rounded-xl px-3 py-2 focus:ring-2 focus:ring-sky-400 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Nội dung bài học hôm nay:</label>
+                    <textarea id="newSessionContent" rows="3" placeholder="VD: Học từ vựng chủ đề trường học, luyện nghe Part 1, làm bài tập trang 12..." class="w-full border rounded-xl px-3 py-2 focus:ring-2 focus:ring-sky-400 focus:outline-none"></textarea>
+                </div>
+                <p class="text-xs text-slate-500 bg-sky-50 p-2.5 rounded-xl">
+                    <i class="fas fa-info-circle text-sky-600"></i> Danh sách học sinh của lớp sẽ được tự động sao chép sang buổi mới này để cô đỡ phải nhập lại.
+                </p>
+                <div class="flex justify-end gap-2 pt-2 border-t">
+                    <button type="button" onclick="closeNewSessionModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl">Hủy</button>
+                    <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow">Tạo Buổi Học</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- MODAL CARD BÁO CÁO CÁ NHÂN -->
     <div id="studentModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl transform transition-all border border-sky-100">
-            <!-- Header Modal -->
+        <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-sky-100">
             <div class="gradient-bg text-white p-6 relative">
                 <button onclick="closeModal()" class="absolute top-4 right-4 text-white/80 hover:text-white bg-black/10 hover:bg-black/20 rounded-full w-8 h-8 flex items-center justify-center">
                     <i class="fas fa-times"></i>
@@ -174,35 +223,28 @@
                     <img id="modalAvatar" src="" class="w-16 h-16 rounded-full border-2 border-white bg-white shadow-md object-cover">
                     <div>
                         <span id="modalSticker" class="inline-block bg-amber-400 text-slate-900 text-xs font-bold px-2.5 py-0.5 rounded-full mb-1">🌟 Super Star</span>
-                        <h2 id="modalStudentName" class="text-xl font-bold">Vũ Minh Thư</h2>
-                        <p id="modalClassName" class="text-sky-100 text-xs">Lớp Flyers 7 - Lighthouse English</p>
+                        <h2 id="modalStudentName" class="text-xl font-bold"></h2>
+                        <p id="modalClassName" class="text-sky-100 text-xs"></p>
                     </div>
                 </div>
             </div>
 
-            <!-- Content Modal -->
             <div class="p-6 space-y-4">
-                <div class="text-xs font-semibold text-sky-700 bg-sky-50 px-3 py-1.5 rounded-lg border border-sky-100" id="modalUnitDisplay">
-                    📅 Buổi học: Đang cập nhật
+                <div class="text-xs font-semibold text-sky-800 bg-sky-50 px-3 py-2 rounded-xl border border-sky-100 space-y-1">
+                    <div id="modalUnitDisplay"></div>
+                    <div id="modalLessonContent" class="text-slate-600 font-normal"></div>
                 </div>
 
-                <!-- Stars Breakdown -->
                 <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100">
                     <h4 class="text-xs font-bold text-slate-500 uppercase mb-3 tracking-wider">Đánh Giá Kỹ Năng Buổi Học</h4>
-                    <div class="grid grid-cols-1 gap-2.5 text-xs" id="modalSkills">
-                        <!-- Dynamic Skills -->
-                    </div>
+                    <div class="grid grid-cols-1 gap-2.5 text-xs" id="modalSkills"></div>
                 </div>
 
-                <!-- Detailed Comment -->
                 <div>
                     <h4 class="text-xs font-bold text-slate-500 uppercase mb-2 tracking-wider">Lời Nhận Xét Từ Ms Linda</h4>
-                    <div class="bg-sky-50 border border-sky-100 p-4 rounded-2xl text-slate-700 text-sm leading-relaxed" id="modalComment">
-                        Con học hành rất nghiêm túc, hăng hái phát biểu và hoàn thành xuất sắc các bài tập trên lớp!
-                    </div>
+                    <div class="bg-sky-50 border border-sky-100 p-4 rounded-2xl text-slate-700 text-sm leading-relaxed" id="modalComment"></div>
                 </div>
 
-                <!-- Action Buttons -->
                 <div class="pt-2 flex gap-3">
                     <button onclick="copyCurrentStudentZalo()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl text-sm flex items-center justify-center gap-2 shadow">
                         <i class="fab fa-whatsapp"></i> Copy Nhận Xét Zalo
@@ -215,33 +257,42 @@
         </div>
     </div>
 
-    <!-- MODAL TỔNG KẾT THÁNG -->
+    <!-- MODAL TỔNG KẾT THÁNG (CÓ CHI TIẾT NỘI DUNG TỪNG NGÀY) -->
     <div id="monthlyModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl p-6 border border-sky-100">
-            <div class="flex justify-between items-center mb-4 border-b pb-3">
-                <h3 class="text-xl font-extrabold text-slate-800 flex items-center gap-2">
-                    <i class="fas fa-chart-line text-teal-600"></i> Bảng Tổng Kết Thành Tích Tháng - <span id="summaryClassName"></span>
+        <div class="bg-white rounded-3xl max-w-4xl w-full overflow-hidden shadow-2xl p-6 border border-sky-100 my-8">
+            <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3 mb-4 border-b pb-3">
+                <h3 class="text-lg sm:text-xl font-extrabold text-slate-800 flex items-center gap-2">
+                    <i class="fas fa-chart-line text-teal-600"></i> Tổng Kết Tháng - <span id="summaryClassName" class="text-sky-700"></span>
                 </h3>
-                <button onclick="closeMonthlySummary()" class="text-slate-400 hover:text-slate-600 text-lg"><i class="fas fa-times"></i></button>
+                <div class="flex items-center gap-2">
+                    <label class="text-xs font-bold text-slate-600">Chọn tháng:</label>
+                    <input type="month" id="summaryMonthPicker" onchange="renderMonthlySummary()" class="border border-slate-300 rounded-lg px-2.5 py-1 text-sm font-semibold text-slate-700 focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                    <button onclick="closeMonthlySummary()" class="text-slate-400 hover:text-slate-600 text-lg ml-2"><i class="fas fa-times"></i></button>
+                </div>
             </div>
-            <div class="overflow-x-auto max-h-[60vh]">
+
+            <!-- Tóm tắt các buổi học trong tháng -->
+            <div id="monthlySessionsOverview" class="mb-4 bg-sky-50/70 border border-sky-100 rounded-2xl p-3 text-xs text-slate-700">
+            </div>
+
+            <!-- Bảng tổng kết học sinh -->
+            <div class="overflow-x-auto max-h-[55vh]">
                 <table class="w-full text-left border-collapse text-sm">
                     <thead>
                         <tr class="bg-teal-800 text-white text-xs uppercase tracking-wider">
                             <th class="py-3 px-3">Học Sinh</th>
-                            <th class="py-3 px-3 text-center">Số Buổi Đã Học</th>
-                            <th class="py-3 px-3 text-center">Tổng Vắng</th>
-                            <th class="py-3 px-3">Bài Tập Hoàn Thành</th>
-                            <th class="py-3 px-3 text-center">Thao Tác</th>
+                            <th class="py-3 px-3 text-center">Số Buổi</th>
+                            <th class="py-3 px-3 text-center">Vắng</th>
+                            <th class="py-3 px-3 text-center">Hoàn Thành BTVN</th>
+                            <th class="py-3 px-3 text-center">Chi Tiết & Gửi Zalo</th>
                         </tr>
                     </thead>
                     <tbody id="summaryTableBody" class="divide-y divide-slate-100">
-                        <!-- Render Summary Rows -->
                     </tbody>
                 </table>
             </div>
             <div class="flex justify-end gap-2 pt-4 border-t mt-4">
-                <button onclick="closeMonthlySummary()" class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl">Đóng</button>
+                <button onclick="closeMonthlySummary()" class="px-5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm">Đóng</button>
             </div>
         </div>
     </div>
@@ -261,12 +312,16 @@
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-semibold text-slate-700 mb-1">Tên Phụ Huynh / Liên hệ:</label>
+                        <label class="block font-semibold text-slate-700 mb-1">Tên Phụ Huynh:</label>
                         <input type="text" id="inputParent" class="w-full border rounded-xl px-3 py-2 focus:ring-2 focus:ring-sky-400 focus:outline-none">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-700 mb-1">Số buổi vắng (0, 01...):</label>
-                        <input type="text" id="inputAbsent" value="0" class="w-full border rounded-xl px-3 py-2 focus:ring-2 focus:ring-sky-400 focus:outline-none">
+                        <label class="block font-semibold text-slate-700 mb-1">Vắng buổi này:</label>
+                        <select id="inputAbsent" class="w-full border rounded-xl px-3 py-2 focus:ring-2 focus:ring-sky-400 focus:outline-none font-semibold">
+                            <option value="0">Đi học đầy đủ (0)</option>
+                            <option value="1">Vắng có phép (1)</option>
+                            <option value="1 (KP)">Vắng không phép (1)</option>
+                        </select>
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
@@ -274,9 +329,9 @@
                         <label class="block font-semibold text-slate-700 mb-1">Thái độ học tập:</label>
                         <select id="inputAttitude" class="w-full border rounded-xl px-3 py-2 focus:ring-2 focus:ring-sky-400 focus:outline-none font-semibold">
                             <option value="TẬP TRUNG">TẬP TRUNG</option>
-                            <option value="CẦN TẬP TRUNG">CẦN TẬP TRUNG</option>
-                            <option value="NGOAN NHOÃN">NGOAN NHOÃN</option>
                             <option value="HĂNG HÁI">HĂNG HÁI</option>
+                            <option value="NGOAN NGOÃN">NGOAN NGOÃN</option>
+                            <option value="CẦN TẬP TRUNG">CẦN TẬP TRUNG</option>
                         </select>
                     </div>
                     <div>
@@ -285,11 +340,10 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block font-semibold text-slate-700 mb-1">Lời nhận xét chi tiết (Tinh thần học):</label>
+                    <label class="block font-semibold text-slate-700 mb-1">Lời nhận xét chi tiết buổi học:</label>
                     <textarea id="inputSpirit" rows="2" class="w-full border rounded-xl px-3 py-2 focus:ring-2 focus:ring-sky-400 focus:outline-none"></textarea>
                 </div>
 
-                <!-- Đánh giá số sao kỹ năng -->
                 <div class="bg-slate-50 p-3 rounded-2xl border space-y-2">
                     <label class="block font-bold text-slate-700 text-xs uppercase">Điểm số kỹ năng (1 - 5 sao):</label>
                     <div class="grid grid-cols-2 gap-2 text-xs">
@@ -330,61 +384,165 @@
 
                 <div class="flex justify-end gap-2 pt-2 border-t">
                     <button type="button" onclick="closeStudentFormModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl">Hủy</button>
-                    <button type="submit" class="px-5 py-2 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-xl shadow">Lưu Lại Cho Buổi Này</button>
+                    <button type="submit" class="px-5 py-2 bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-xl shadow">Lưu Lại</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- SCRIPT CHÍNH XỬ LÝ LOGIC & DỮ LIỆU -->
+    <!-- SCRIPT CHÍNH XỬ LÝ SUPABASE & LOGIC -->
     <script>
-        // Dữ liệu mẫu 6 lớp hỗ trợ lưu theo buổi (sessionLogs)
+        // ============================================================
+        // CẤU HÌNH SUPABASE (ĐÃ GẮN KHÓA CỦA CÔ)
+        // ============================================================
+        const SUPABASE_URL = 'https://fiurbtdjtmpkdpngewxo.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZpdXJidGRqdG1wa2Rwbmdld3hvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyMzg0NDEsImV4cCI6MjA5OTgxNDQ0MX0.9fzk44RLS9cckvIRNGaHHyoksWs8pH-ubG3xtKChHTI';
+        const SUPABASE_TABLE = 'lighthouse_class_manager';
+        const RECORD_ID = 'main_data';
+        // ============================================================
+
+        let supabaseClient = null;
+        const isSupabaseConfigured = SUPABASE_URL.startsWith('https://') && SUPABASE_ANON_KEY.length > 20;
+
+        if (isSupabaseConfigured && window.supabase) {
+            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        }
+
+        // Dữ liệu mặc định ban đầu (chỉ dùng khi trên Supabase chưa có dữ liệu)
         const defaultData = {
             "flyers7": {
                 name: "LỚP FLYERS 7",
                 schedule: "19:30 Thứ Ba – Thứ Sáu",
-                units: ["Buổi học ngày 6.11.2026", "Unit 1: Back to School"],
-                sessionLogs: {
-                    "Buổi học ngày 6.11.2026": [
-                        { id: 1, name: "Vũ Minh Thư", parent: "Yến Nhi", absent: "0", attitude: "TẬP TRUNG", spirit: "Con nghiêm túc, hăng hái phát biểu", hw: "Đã hoàn thành", skills: { vocab: 5, listening: 5, attitude: 5, homework: "Xuất sắc" }, sticker: "🌟 Super Star", avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Thien" },
-                        { id: 2, name: "Kim Ngân", parent: "Nhungdo", absent: "0", attitude: "TẬP TRUNG", spirit: "Con nghiêm túc, hăng hái phát biểu", hw: "Đã hoàn thành", skills: { vocab: 5, listening: 4, attitude: 5, homework: "Xuất sắc" }, sticker: "📚 Active Reader", avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Ngan" },
-                        { id: 3, name: "Đức Quang", parent: "Lindatran", absent: "01", attitude: "TẬP TRUNG", spirit: "Con chú ý lắng nghe, làm bài tốt", hw: "Cần cố gắng thêm", skills: { vocab: 4, listening: 4, attitude: 4, homework: "Đạt" }, sticker: "🎤 Active Speaker", avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Quang" },
-                        { id: 4, name: "Phương Anh", parent: "Hoàng Vân", absent: "0", attitude: "TẬP TRUNG", spirit: "Con tích cực tham gia hoạt động", hw: "Đã hoàn thành", skills: { vocab: 5, listening: 5, attitude: 5, homework: "Xuất sắc" }, sticker: "🌟 Super Star", avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Anh" },
-                        { id: 5, name: "Minh Quang", parent: "Đặng Cẩm Vân", absent: "0", attitude: "TẬP TRUNG", spirit: "Con phát âm chuẩn, tương tác tốt", hw: "Đã hoàn thành", skills: { vocab: 5, listening: 5, attitude: 5, homework: "Xuất sắc" }, sticker: "📝 Homework Hero", avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=Minh" }
-                    ]
-                }
+                sessions: [
+                    {
+                        id: "s_2026_11_26",
+                        date: "2026-11-26",
+                        title: "Unit 1: Back to School",
+                        lessonContent: "Ôn tập từ vựng chủ đề trường học, luyện nghe Flyers Test 1 Part 1, thực hành hỏi đáp theo cặp.",
+                        students: [
+                            { id: 1, name: "Vũ Minh Thư", parent: "Yến Nhi", absent: "0", attitude: "TẬP TRUNG", spirit: "Con nghiêm túc, hăng hái phát biểu", hw: "Đã hoàn thành", skills: { vocab: 5, listening: 5, attitude: 5, homework: "Xuất sắc" }, sticker: "🌟 Super Star", avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=MinhThu" },
+                            { id: 2, name: "Kim Ngân", parent: "Nhungdo", absent: "0", attitude: "TẬP TRUNG", spirit: "Con nghiêm túc, hăng hái phát biểu", hw: "Đã hoàn thành", skills: { vocab: 5, listening: 4, attitude: 5, homework: "Xuất sắc" }, sticker: "📚 Active Reader", avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=KimNgan" },
+                            { id: 3, name: "Đức Quang", parent: "Lindatran", absent: "0", attitude: "TẬP TRUNG", spirit: "Con chú ý lắng nghe, làm bài tốt", hw: "Đã hoàn thành", skills: { vocab: 4, listening: 4, attitude: 4, homework: "Đạt" }, sticker: "🎤 Active Speaker", avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=DucQuang" }
+                        ]
+                    }
+                ]
             },
-            "movers2": {
-                name: "LỚP MOVERS 2",
-                schedule: "17:30 Thứ Hai – Thứ Năm",
-                units: ["Buổi học ngày 6.11.2026"],
-                sessionLogs: {
-                    "Buổi học ngày 6.11.2026": [
-                        { id: 1, name: "Bảo An", parent: "Mẹ An", absent: "0", attitude: "TẬP TRUNG", spirit: "Học sôi nổi, phát âm hay", hw: "Đã hoàn thành", skills: { vocab: 5, listening: 5, attitude: 5, homework: "Xuất sắc" }, sticker: "🌟 Super Star", avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=An" }
-                    ]
-                }
-            },
-            "starters1": { name: "LỚP STARTERS 1", schedule: "18:00 Thứ Bảy – Chủ Nhật", units: ["Buổi học ngày 6.11.2026"], sessionLogs: {} },
-            "gs3": { name: "GLOBAL SUCCESS 3", schedule: "19:00 Thứ Tư – Chủ Nhật", units: ["Buổi học ngày 6.11.2026"], sessionLogs: {} },
-            "gs4": { name: "GLOBAL SUCCESS 4", schedule: "19:30 Thứ Hai – Thứ Sáu", units: ["Buổi học ngày 6.11.2026"], sessionLogs: {} },
-            "jp": { name: "JOLLY PHONICS", schedule: "17:00 Thứ Bảy – Chủ Nhật", units: ["Buổi học ngày 6.11.2026"], sessionLogs: {} }
+            "movers2": { name: "LỚP MOVERS 2", schedule: "17:30 Thứ Hai – Thứ Năm", sessions: [{ id: "s_m2_1", date: "2026-11-26", title: "Buổi 1", lessonContent: "Khởi động và ôn tập từ vựng cơ bản.", students: [] }] },
+            "starters1": { name: "LỚP STARTERS 1", schedule: "18:00 Thứ Bảy – Chủ Nhật", sessions: [{ id: "s_s1_1", date: "2026-11-26", title: "Buổi 1", lessonContent: "Làm quen bảng chữ cái và phát âm.", students: [] }] },
+            "gs3": { name: "GLOBAL SUCCESS 3", schedule: "19:00 Thứ Tư – Chủ Nhật", sessions: [{ id: "s_gs3_1", date: "2026-11-26", title: "Unit 7", lessonContent: "Classroom instructions.", students: [] }] },
+            "gs4": { name: "GLOBAL SUCCESS 4", schedule: "19:30 Thứ Hai – Thứ Sáu", sessions: [{ id: "s_gs4_1", date: "2026-11-26", title: "Unit 8", lessonContent: "My favourite subjects.", students: [] }] },
+            "jp": { name: "JOLLY PHONICS", schedule: "17:00 Thứ Bảy – Chủ Nhật", sessions: [{ id: "s_jp_1", date: "2026-11-26", title: "Group 1", lessonContent: "Âm s, a, t, i, p, n.", students: [] }] }
         };
 
-        // State Management
-        let appData = JSON.parse(localStorage.getItem('lighthouse_app_data')) || defaultData;
-        let currentClassKey = 'flyers7';
-        let currentUnit = '';
+        // State
+        let appData = JSON.parse(localStorage.getItem('lighthouse_app_v2')) || JSON.parse(JSON.stringify(defaultData));
+        let currentClassKey = Object.keys(appData)[0] || 'flyers7';
+        let currentSessionId = '';
         let isEditMode = false;
         let activeStudent = null;
 
-        // Init App
-        window.onload = function() {
+        function setSyncBadge(status, text) {
+            const badge = document.getElementById('syncStatusBadge');
+            if (status === 'ok') {
+                badge.className = 'inline-flex items-center gap-1.5 bg-emerald-500/30 text-emerald-100 border border-emerald-300/40 text-xs px-2.5 py-1 rounded-full font-medium';
+                badge.innerHTML = `<i class="fas fa-cloud-check"></i> ${text}`;
+            } else if (status === 'saving') {
+                badge.className = 'inline-flex items-center gap-1.5 bg-amber-400/30 text-amber-100 text-xs px-2.5 py-1 rounded-full font-medium';
+                badge.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${text}`;
+            } else {
+                badge.className = 'inline-flex items-center gap-1.5 bg-rose-500/30 text-rose-100 border border-rose-300/40 text-xs px-2.5 py-1 rounded-full font-medium';
+                badge.innerHTML = `<i class="fas fa-exclamation-triangle"></i> ${text}`;
+            }
+        }
+
+        // Tải dữ liệu từ Supabase khi mở trang
+        async function loadDataFromCloud() {
+            if (!supabaseClient) {
+                setSyncBadge('warn', 'Chưa dán khóa Supabase (đang lưu tạm trên máy)');
+                initUI();
+                return;
+            }
+            setSyncBadge('saving', 'Đang tải dữ liệu từ đám mây...');
+            try {
+                const { data, error } = await supabaseClient
+                    .from(SUPABASE_TABLE)
+                    .select('data')
+                    .eq('id', RECORD_ID)
+                    .maybeSingle();
+
+                if (error) throw error;
+
+                if (data && data.data) {
+                    appData = data.data;
+                    localStorage.setItem('lighthouse_app_v2', JSON.stringify(appData));
+                    setSyncBadge('ok', 'Đã đồng bộ đám mây');
+                } else {
+                    // Lần đầu tiên chạy: đẩy dữ liệu hiện có lên Supabase
+                    await saveData();
+                }
+            } catch (err) {
+                console.error('Lỗi tải Supabase:', err);
+                setSyncBadge('warn', 'Lỗi kết nối Supabase (đang dùng bản lưu tạm)');
+            }
+            initUI();
+        }
+
+        // Lưu dữ liệu lên cả localStorage và Supabase
+        async function saveData() {
+            localStorage.setItem('lighthouse_app_v2', JSON.stringify(appData));
+            if (!supabaseClient) {
+                setSyncBadge('warn', 'Lưu trên máy (chưa kết nối Supabase)');
+                return;
+            }
+            setSyncBadge('saving', 'Đang lưu lên đám mây...');
+            try {
+                const { error } = await supabaseClient
+                    .from(SUPABASE_TABLE)
+                    .upsert({
+                        id: RECORD_ID,
+                        data: appData,
+                        updated_at: new Date().toISOString()
+                    });
+                if (error) throw error;
+                setSyncBadge('ok', 'Đã lưu lên đám mây');
+            } catch (err) {
+                console.error('Lỗi lưu Supabase:', err);
+                setSyncBadge('warn', 'Chưa lưu được lên đám mây!');
+                alert('Cảnh báo: Không thể kết nối Supabase để lưu. Cô kiểm tra lại mạng hoặc 2 dòng khóa kết nối nhé.');
+            }
+        }
+
+        function formatDateVN(isoDate) {
+            if (!isoDate) return '';
+            const parts = isoDate.split('-');
+            if (parts.length !== 3) return isoDate;
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        function getCurrentSession() {
+            const cls = appData[currentClassKey];
+            if (!cls || !cls.sessions || cls.sessions.length === 0) return null;
+            return cls.sessions.find(s => s.id === currentSessionId) || cls.sessions[cls.sessions.length - 1];
+        }
+
+        function initUI() {
             const urlParams = new URLSearchParams(window.location.search);
             const classParam = urlParams.get('class');
             const studentParam = urlParams.get('student');
+            const sessionParam = urlParams.get('session');
 
             if (classParam && appData[classParam]) {
                 currentClassKey = classParam;
+            } else if (!appData[currentClassKey]) {
+                currentClassKey = Object.keys(appData)[0];
+            }
+
+            const cls = appData[currentClassKey];
+            if (sessionParam && cls.sessions.some(s => s.id === sessionParam)) {
+                currentSessionId = sessionParam;
+            } else if (cls.sessions.length > 0) {
+                // Mặc định chọn buổi mới nhất
+                currentSessionId = cls.sessions[cls.sessions.length - 1].id;
             }
 
             renderClassSelectOptions();
@@ -392,21 +550,15 @@
             renderApp();
 
             if (studentParam) {
-                // Tìm học sinh ở bất kỳ buổi nào để xem modal cá nhân
-                const cls = appData[currentClassKey];
-                for (let unit in cls.sessionLogs) {
-                    const st = cls.sessionLogs[unit].find(s => s.id == studentParam);
-                    if (st) {
-                        openStudentModal(st, unit);
-                        break;
-                    }
+                const session = getCurrentSession();
+                if (session) {
+                    const st = session.students.find(s => s.id == studentParam);
+                    if (st) openStudentModal(st, session);
                 }
             }
-        };
-
-        function saveData() {
-            localStorage.setItem('lighthouse_app_data', JSON.stringify(appData));
         }
+
+        window.onload = loadDataFromCloud;
 
         // Render Dropdown Lớp
         function renderClassSelectOptions() {
@@ -421,87 +573,77 @@
             });
         }
 
-        // Render Dropdown Buổi học
+        // Render Dropdown Buổi học (sắp xếp theo ngày)
         function renderUnitSelectOptions() {
             const select = document.getElementById('unitSelect');
             select.innerHTML = '';
-            const currentClass = appData[currentClassKey];
-            if (!currentClass.units) currentClass.units = ["Buổi học ngày 6.11.2026"];
+            const cls = appData[currentClassKey];
+            if (!cls.sessions) cls.sessions = [];
 
-            currentClass.units.forEach(unit => {
+            cls.sessions.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+            cls.sessions.forEach(s => {
                 const opt = document.createElement('option');
-                opt.value = unit;
-                opt.textContent = unit;
+                opt.value = s.id;
+                opt.textContent = `${formatDateVN(s.date)} - ${s.title}`;
                 select.appendChild(opt);
             });
 
-            if (!currentClass.units.includes(currentUnit)) {
-                currentUnit = currentClass.units[0];
+            if (!cls.sessions.some(s => s.id === currentSessionId) && cls.sessions.length > 0) {
+                currentSessionId = cls.sessions[cls.sessions.length - 1].id;
             }
-            select.value = currentUnit;
+            select.value = currentSessionId;
         }
 
-        function changeUnit(unitVal) {
-            currentUnit = unitVal;
-            renderApp();
-        }
-
-        // Thêm Buổi / Unit mới
-        function addNewUnit() {
-            const newUnitName = prompt("Nhập tên Buổi học hoặc Unit mới (Ví dụ: Buổi học ngày 10.11.2026):");
-            if (!newUnitName) return;
-
-            const currentClass = appData[currentClassKey];
-            if (!currentClass.units) currentClass.units = [];
-            if (currentClass.units.includes(newUnitName)) {
-                alert("Buổi học này đã tồn tại!");
-                return;
-            }
-            
-            currentClass.units.push(newUnitName);
-            // Copy danh sách học sinh từ buổi trước sang buổi mới để cô đỡ phải nhập lại từ đầu
-            const lastUnit = currentClass.units[currentClass.units.length - 2];
-            const baseStudents = (currentClass.sessionLogs[lastUnit] || []).map(s => ({...s, absent: "0", spirit: "Con học tập tốt", hw: "Đã hoàn thành"}));
-            currentClass.sessionLogs[newUnitName] = baseStudents;
-
-            currentUnit = newUnitName;
-            saveData();
+        function changeClass(key) {
+            currentClassKey = key;
+            const cls = appData[currentClassKey];
+            currentSessionId = cls.sessions.length > 0 ? cls.sessions[cls.sessions.length - 1].id : '';
             renderUnitSelectOptions();
             renderApp();
-            alert(`Đã tạo buổi mới: "${newUnitName}" thành công!`);
+        }
+
+        function changeUnit(sessionId) {
+            currentSessionId = sessionId;
+            renderApp();
         }
 
         function renderApp() {
-            const currentClass = appData[currentClassKey];
-            if (!currentClass) return;
+            const cls = appData[currentClassKey];
+            if (!cls) return;
 
-            document.getElementById('displayClassName').textContent = currentClass.name;
-            document.getElementById('displaySchedule').innerHTML = `<i class="far fa-clock"></i> Lịch học: ${currentClass.schedule}`;
+            document.getElementById('displayClassName').textContent = cls.name;
+            document.getElementById('displaySchedule').innerHTML = `<i class="far fa-clock"></i> Lịch học: ${cls.schedule}`;
             document.getElementById('classSelect').value = currentClassKey;
 
-            if (!currentUnit || !currentClass.units.includes(currentUnit)) {
-                currentUnit = currentClass.units[0];
-            }
-            document.getElementById('unitSelect').value = currentUnit;
-
-            if (!currentClass.sessionLogs) currentClass.sessionLogs = {};
-            if (!currentClass.sessionLogs[currentUnit]) {
-                currentClass.sessionLogs[currentUnit] = [];
-            }
-
-            const students = currentClass.sessionLogs[currentUnit];
+            const session = getCurrentSession();
             const tbody = document.getElementById('studentTableBody');
             tbody.innerHTML = '';
 
+            if (!session) {
+                document.getElementById('sessionBannerTitle').textContent = 'Chưa có buổi học nào';
+                document.getElementById('sessionBannerContent').textContent = 'Hãy bấm nút "+ Buổi mới" ở góc trên để tạo buổi học đầu tiên.';
+                tbody.innerHTML = `<tr><td colspan="8" class="text-center py-8 text-slate-400">Chưa có buổi học nào cho lớp này.</td></tr>`;
+                return;
+            }
+
+            currentSessionId = session.id;
+            document.getElementById('unitSelect').value = currentSessionId;
+            document.getElementById('sessionBannerTitle').textContent = `Nội dung bài học: ${formatDateVN(session.date)} — ${session.title}`;
+            document.getElementById('sessionBannerContent').textContent = session.lessonContent || 'Chưa nhập nội dung bài học cho buổi này.';
+            document.getElementById('editLessonBtn').classList.toggle('hidden', !isEditMode);
+
+            const students = session.students || [];
             if (students.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" class="text-center py-8 text-slate-400">Chưa có danh sách học sinh cho buổi này. Hãy bấm "+ Thêm Học Sinh" ở chế độ Sửa!</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" class="text-center py-8 text-slate-400">Chưa có học sinh nào. Bật "Chế độ Sửa" và bấm "+ Thêm Học Sinh".</td></tr>`;
                 return;
             }
 
             students.forEach((st, idx) => {
                 const tr = document.createElement('tr');
                 tr.className = idx % 2 === 0 ? 'bg-sky-50/40 hover:bg-sky-100/50 transition' : 'bg-white hover:bg-sky-100/50 transition';
-                
+                const isAbsent = st.absent && st.absent !== '0';
+
                 tr.innerHTML = `
                     <td class="py-3.5 px-4 text-center font-bold text-slate-600">${idx + 1}</td>
                     <td class="py-3.5 px-4 font-semibold text-slate-800 flex items-center gap-2">
@@ -509,9 +651,9 @@
                         <span>${st.name}</span>
                     </td>
                     <td class="py-3.5 px-4 text-slate-600">${st.parent || '-'}</td>
-                    <td class="py-3.5 px-4 text-center font-semibold ${st.absent !== '0' ? 'text-amber-600' : 'text-slate-400'}">${st.absent}</td>
+                    <td class="py-3.5 px-4 text-center font-semibold ${isAbsent ? 'text-rose-600' : 'text-slate-400'}">${st.absent || '0'}</td>
                     <td class="py-3.5 px-4">
-                        <span class="inline-block px-2.5 py-1 rounded-full text-xs font-bold ${st.attitude.includes('TẬP TRUNG') ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+                        <span class="inline-block px-2.5 py-1 rounded-full text-xs font-bold ${st.attitude.includes('CẦN') ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}">
                             ${st.attitude}
                         </span>
                     </td>
@@ -519,15 +661,15 @@
                     <td class="py-3.5 px-4 text-slate-700">${st.hw}</td>
                     <td class="py-3.5 px-4 text-center no-print">
                         <div class="flex items-center justify-center gap-1">
-                            <button onclick='openStudentModalDirect(${JSON.stringify(st)})' class="bg-sky-600 hover:bg-sky-700 text-white text-xs px-2.5 py-1.5 rounded-lg font-semibold flex items-center gap-1 shadow-sm">
+                            <button onclick="openStudentModalById(${st.id})" class="bg-sky-600 hover:bg-sky-700 text-white text-xs px-2.5 py-1.5 rounded-lg font-semibold flex items-center gap-1 shadow-sm">
                                 <i class="fas fa-id-card"></i> Xem
                             </button>
                             <button onclick="copyStudentLink(${st.id})" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-600 text-xs px-2 py-1.5 rounded-lg font-semibold border border-indigo-200" title="Copy Link Cá Nhân">
-                                <i class="fas fa-link"></i> Link
+                                <i class="fas fa-link"></i>
                             </button>
                             ${isEditMode ? `
-                                <button onclick="openEditStudentModal(${st.id})" class="bg-amber-500 text-white text-xs p-1.5 rounded-lg" title="Sửa"><i class="fas fa-pen"></i></button>
-                                <button onclick="deleteStudent(${st.id})" class="bg-rose-500 text-white text-xs p-1.5 rounded-lg" title="Xóa"><i class="fas fa-trash"></i></button>
+                                <button onclick="openEditStudentModal(${st.id})" class="bg-amber-500 hover:bg-amber-600 text-white text-xs p-1.5 rounded-lg" title="Sửa"><i class="fas fa-pen"></i></button>
+                                <button onclick="deleteStudent(${st.id})" class="bg-rose-500 hover:bg-rose-600 text-white text-xs p-1.5 rounded-lg" title="Xóa"><i class="fas fa-trash"></i></button>
                             ` : ''}
                         </div>
                     </td>
@@ -541,7 +683,6 @@
             isEditMode = !isEditMode;
             const btn = document.getElementById('toggleEditBtn');
             const toolbar = document.getElementById('teacherToolbar');
-            
             if (isEditMode) {
                 btn.className = 'bg-rose-500 hover:bg-rose-600 text-white font-bold px-4 py-2 rounded-xl text-sm transition-all shadow flex items-center gap-2';
                 document.getElementById('editBtnText').textContent = 'Thoát Sửa';
@@ -554,59 +695,133 @@
             renderApp();
         }
 
-        // Đổi Lớp
-        function changeClass(key) {
-            currentClassKey = key;
-            currentUnit = appData[currentClassKey].units[0];
+        // Tạo buổi học mới
+        function openNewSessionModal() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('newSessionDate').value = today;
+            document.getElementById('newSessionTitle').value = '';
+            document.getElementById('newSessionContent').value = '';
+            document.getElementById('newSessionModal').classList.remove('hidden');
+        }
+
+        function closeNewSessionModal() {
+            document.getElementById('newSessionModal').classList.add('hidden');
+        }
+
+        function handleNewSessionSubmit(e) {
+            e.preventDefault();
+            const date = document.getElementById('newSessionDate').value;
+            const title = document.getElementById('newSessionTitle').value.trim();
+            const lessonContent = document.getElementById('newSessionContent').value.trim();
+
+            const cls = appData[currentClassKey];
+            const lastSession = cls.sessions.length > 0 ? cls.sessions[cls.sessions.length - 1] : null;
+            const copiedStudents = lastSession ? lastSession.students.map(s => ({
+                ...s,
+                absent: "0",
+                attitude: "TẬP TRUNG",
+                spirit: "Con học tập tích cực, chú ý lắng nghe.",
+                hw: "Đã hoàn thành",
+                skills: { vocab: 5, listening: 5, attitude: 5, homework: "Xuất sắc" }
+            })) : [];
+
+            const newSession = {
+                id: 's_' + Date.now(),
+                date: date,
+                title: title,
+                lessonContent: lessonContent || 'Chưa cập nhật nội dung bài học.',
+                students: copiedStudents
+            };
+
+            cls.sessions.push(newSession);
+            currentSessionId = newSession.id;
+            saveData();
+            closeNewSessionModal();
             renderUnitSelectOptions();
             renderApp();
         }
 
-        // Sửa Tên Lớp & Lịch Học
-        function editClassDetails() {
-            const current = appData[currentClassKey];
-            const newName = prompt("Nhập tên lớp mới:", current.name);
-            if (newName === null) return;
-            const newSchedule = prompt("Nhập lịch học mới:", current.schedule);
-            if (newSchedule === null) return;
+        function editSessionContent() {
+            const session = getCurrentSession();
+            if (!session) return;
+            const newTitle = prompt("Sửa tên buổi / Unit:", session.title);
+            if (newTitle === null) return;
+            const newContent = prompt("Sửa nội dung bài học hôm nay:", session.lessonContent || "");
+            if (newContent === null) return;
 
-            current.name = newName || current.name;
-            current.schedule = newSchedule || current.schedule;
-            
+            session.title = newTitle.trim() || session.title;
+            session.lessonContent = newContent.trim();
+            saveData();
+            renderUnitSelectOptions();
+            renderApp();
+        }
+
+        function deleteCurrentSession() {
+            const cls = appData[currentClassKey];
+            const session = getCurrentSession();
+            if (!session) return;
+            if (confirm(`Xóa hoàn toàn buổi học "${formatDateVN(session.date)} - ${session.title}"?`)) {
+                cls.sessions = cls.sessions.filter(s => s.id !== session.id);
+                currentSessionId = cls.sessions.length > 0 ? cls.sessions[cls.sessions.length - 1].id : '';
+                saveData();
+                renderUnitSelectOptions();
+                renderApp();
+            }
+        }
+
+        // Quản lý Lớp
+        function editClassDetails() {
+            const cls = appData[currentClassKey];
+            const newName = prompt("Nhập tên lớp mới:", cls.name);
+            if (newName === null) return;
+            const newSchedule = prompt("Nhập lịch học mới:", cls.schedule);
+            if (newSchedule === null) return;
+            cls.name = newName.trim() || cls.name;
+            cls.schedule = newSchedule.trim() || cls.schedule;
             saveData();
             renderClassSelectOptions();
             renderApp();
         }
 
-        // Thêm Lớp Mới
         function addNewClass() {
-            const classKey = prompt("Nhập mã lớp ngắn (viết liền không dấu, ví dụ: movers3):");
+            const classKey = prompt("Nhập mã lớp viết liền không dấu (VD: movers3):");
             if (!classKey) return;
-            if (appData[classKey]) {
+            const cleanKey = classKey.trim().toLowerCase().replace(/\s+/g, '');
+            if (appData[cleanKey]) {
                 alert("Mã lớp này đã tồn tại!");
                 return;
             }
-            const className = prompt("Nhập tên hiển thị lớp (Ví dụ: LỚP MOVERS 3):", "LỚP MỚI");
+            const className = prompt("Nhập tên hiển thị lớp (VD: LỚP MOVERS 3):", "LỚP MỚI");
             const schedule = prompt("Nhập lịch học:", "19:00 Thứ Ba - Thứ Sáu");
+            const today = new Date().toISOString().split('T')[0];
 
-            appData[classKey] = {
+            appData[cleanKey] = {
                 name: className || "LỚP MỚI",
                 schedule: schedule || "Chưa xếp lịch",
-                units: ["Buổi học ngày 6.11.2026"],
-                sessionLogs: { "Buổi học ngày 6.11.2026": [] }
+                sessions: [{
+                    id: 's_' + Date.now(),
+                    date: today,
+                    title: "Buổi 1",
+                    lessonContent: "Buổi học đầu tiên.",
+                    students: []
+                }]
             };
-
-            currentClassKey = classKey;
-            currentUnit = "Buổi học ngày 6.11.2026";
+            currentClassKey = cleanKey;
+            currentSessionId = appData[cleanKey].sessions[0].id;
             saveData();
             renderClassSelectOptions();
             renderUnitSelectOptions();
             renderApp();
         }
 
-        // Modal Thêm Học Sinh
+        // Thêm / Sửa / Xóa Học Sinh
         function openAddStudentModal() {
-            document.getElementById('formModalTitle').textContent = `Thêm Học Sinh Vào [${currentUnit}]`;
+            const session = getCurrentSession();
+            if (!session) {
+                alert("Hãy tạo ít nhất 1 buổi học trước khi thêm học sinh.");
+                return;
+            }
+            document.getElementById('formModalTitle').textContent = `Thêm Học Sinh (${formatDateVN(session.date)})`;
             document.getElementById('editStudentId').value = "";
             document.getElementById('inputName').value = "";
             document.getElementById('inputParent').value = "";
@@ -621,13 +836,12 @@
             document.getElementById('studentFormModal').classList.remove('hidden');
         }
 
-        // Modal Sửa Học Sinh
         function openEditStudentModal(id) {
-            const students = appData[currentClassKey].sessionLogs[currentUnit];
-            const st = students.find(s => s.id === id);
+            const session = getCurrentSession();
+            const st = session.students.find(s => s.id === id);
             if (!st) return;
 
-            document.getElementById('formModalTitle').textContent = `Sửa: ${st.name} (${currentUnit})`;
+            document.getElementById('formModalTitle').textContent = `Sửa: ${st.name}`;
             document.getElementById('editStudentId').value = st.id;
             document.getElementById('inputName').value = st.name;
             document.getElementById('inputParent').value = st.parent || "";
@@ -635,14 +849,12 @@
             document.getElementById('inputAttitude').value = st.attitude || "TẬP TRUNG";
             document.getElementById('inputHw').value = st.hw || "Đã hoàn thành";
             document.getElementById('inputSpirit').value = st.spirit || "";
-            
             if (st.skills) {
                 document.getElementById('skillVocab').value = st.skills.vocab || 5;
                 document.getElementById('skillListening').value = st.skills.listening || 5;
                 document.getElementById('skillAttitude').value = st.skills.attitude || 5;
                 document.getElementById('skillHomework').value = st.skills.homework || "Xuất sắc";
             }
-
             document.getElementById('studentFormModal').classList.remove('hidden');
         }
 
@@ -650,17 +862,16 @@
             document.getElementById('studentFormModal').classList.add('hidden');
         }
 
-        // Lưu Dữ Liệu Form
         function handleStudentFormSubmit(e) {
             e.preventDefault();
+            const session = getCurrentSession();
             const id = document.getElementById('editStudentId').value;
-            const name = document.getElementById('inputName').value;
-            const parent = document.getElementById('inputParent').value;
+            const name = document.getElementById('inputName').value.trim();
+            const parent = document.getElementById('inputParent').value.trim();
             const absent = document.getElementById('inputAbsent').value;
             const attitude = document.getElementById('inputAttitude').value;
-            const hw = document.getElementById('inputHw').value;
-            const spirit = document.getElementById('inputSpirit').value;
-            
+            const hw = document.getElementById('inputHw').value.trim();
+            const spirit = document.getElementById('inputSpirit').value.trim();
             const skills = {
                 vocab: parseInt(document.getElementById('skillVocab').value),
                 listening: parseInt(document.getElementById('skillListening').value),
@@ -668,34 +879,21 @@
                 homework: document.getElementById('skillHomework').value
             };
 
-            const students = appData[currentClassKey].sessionLogs[currentUnit];
-
             if (id) {
-                const st = students.find(s => s.id == id);
+                const st = session.students.find(s => s.id == id);
                 if (st) {
-                    st.name = name;
-                    st.parent = parent;
-                    st.absent = absent;
-                    st.attitude = attitude;
-                    st.hw = hw;
-                    st.spirit = spirit;
+                    st.name = name; st.parent = parent; st.absent = absent;
+                    st.attitude = attitude; st.hw = hw; st.spirit = spirit;
                     st.skills = skills;
                     st.avatar = `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(name)}`;
                 }
             } else {
-                const newSt = {
+                session.students.push({
                     id: Date.now(),
-                    name: name,
-                    parent: parent || "Phụ huynh",
-                    absent: absent || "0",
-                    attitude: attitude,
-                    spirit: spirit,
-                    hw: hw,
-                    skills: skills,
+                    name, parent: parent || "Phụ huynh", absent, attitude, spirit, hw, skills,
                     sticker: "🌟 Super Star",
                     avatar: `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(name)}`
-                };
-                students.push(newSt);
+                });
             }
 
             saveData();
@@ -703,137 +901,234 @@
             renderApp();
         }
 
-        // Xóa Học Sinh
         function deleteStudent(id) {
             if (confirm("Xóa học sinh này khỏi buổi học hiện tại?")) {
-                let students = appData[currentClassKey].sessionLogs[currentUnit];
-                appData[currentClassKey].sessionLogs[currentUnit] = students.filter(s => s.id !== id);
+                const session = getCurrentSession();
+                session.students = session.students.filter(s => s.id !== id);
                 saveData();
                 renderApp();
             }
         }
 
-        // Bảng Tổng Kết Tháng
+        // ============================================================
+        // TỔNG KẾT THÁNG (LƯU & HIỂN THỊ NỘI DUNG TỪNG NGÀY)
+        // ============================================================
+        let currentMonthlyData = {};
+
         function openMonthlySummary() {
-            const currentClass = appData[currentClassKey];
-            document.getElementById('summaryClassName').textContent = currentClass.name;
-            const tbody = document.getElementById('summaryTableBody');
-            tbody.innerHTML = '';
+            const session = getCurrentSession();
+            const defaultMonth = session && session.date ? session.date.slice(0, 7) : new Date().toISOString().slice(0, 7);
+            document.getElementById('summaryMonthPicker').value = defaultMonth;
+            renderMonthlySummary();
+            document.getElementById('monthlyModal').classList.remove('hidden');
+        }
 
-            const units = currentClass.units || [];
-            const logs = currentClass.sessionLogs || {};
+        function renderMonthlySummary() {
+            const cls = appData[currentClassKey];
+            const selectedMonth = document.getElementById('summaryMonthPicker').value; // YYYY-MM
+            document.getElementById('summaryClassName').textContent = cls.name;
 
-            // Tổng hợp học sinh từ tất cả các buổi trong tháng
+            const monthSessions = (cls.sessions || [])
+                .filter(s => (s.date || '').startsWith(selectedMonth))
+                .sort((a, b) => a.date.localeCompare(b.date));
+
+            // Hiển thị danh sách nội dung các buổi học trong tháng
+            const overviewEl = document.getElementById('monthlySessionsOverview');
+            if (monthSessions.length === 0) {
+                overviewEl.innerHTML = `<span class="text-slate-500">Không có buổi học nào được ghi nhận trong tháng ${selectedMonth}.</span>`;
+            } else {
+                overviewEl.innerHTML = `<div class="font-bold text-sky-900 mb-1.5">📅 Các buổi học trong tháng (${monthSessions.length} buổi):</div>` +
+                    monthSessions.map(s => `<div class="py-0.5">• <b>${formatDateVN(s.date)} (${s.title}):</b> ${s.lessonContent || 'Chưa ghi nội dung'}</div>`).join('');
+            }
+
+            // Tổng hợp theo từng học sinh kèm nhật ký từng ngày
             let studentMap = {};
-            units.forEach(unit => {
-                let list = logs[unit] || [];
-                list.forEach(st => {
+            monthSessions.forEach(s => {
+                (s.students || []).forEach(st => {
                     if (!studentMap[st.name]) {
-                        studentMap[st.name] = { name: st.name, totalSessions: 0, totalAbsent: 0, hwCompleted: 0 };
+                        studentMap[st.name] = { name: st.name, totalSessions: 0, totalAbsent: 0, hwCompleted: 0, dailyLogs: [] };
                     }
+                    const isAbsent = st.absent && st.absent !== '0';
                     studentMap[st.name].totalSessions += 1;
-                    if (st.absent !== '0' && st.absent !== 0) studentMap[st.name].totalAbsent += parseInt(st.absent) || 1;
-                    if (st.hw.includes('Đã') || st.hw.includes('Xuất')) studentMap[st.name].hwCompleted += 1;
+                    if (isAbsent) studentMap[st.name].totalAbsent += 1;
+                    if (!isAbsent && (st.hw.toLowerCase().includes('đã') || st.hw.toLowerCase().includes('xuất'))) {
+                        studentMap[st.name].hwCompleted += 1;
+                    }
+                    studentMap[st.name].dailyLogs.push({
+                        date: formatDateVN(s.date),
+                        title: s.title,
+                        lessonContent: s.lessonContent || '',
+                        absent: isAbsent ? `Vắng (${st.absent})` : 'Có mặt',
+                        attitude: st.attitude,
+                        spirit: st.spirit,
+                        hw: st.hw
+                    });
                 });
             });
 
+            currentMonthlyData = { selectedMonth, studentMap };
+            const tbody = document.getElementById('summaryTableBody');
+            tbody.innerHTML = '';
+
             const summaryArray = Object.values(studentMap);
             if (summaryArray.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="text-center py-6 text-slate-400">Chưa có dữ liệu tổng kết tháng cho lớp này.</td></tr>`;
-            } else {
-                summaryArray.forEach((item, idx) => {
-                    const tr = document.createElement('tr');
-                    tr.className = idx % 2 === 0 ? 'bg-slate-50' : 'bg-white';
-                    tr.innerHTML = `
-                        <td class="py-3 px-3 font-semibold text-slate-800">${item.name}</td>
-                        <td class="py-3 px-3 text-center font-bold text-sky-600">${item.totalSessions} buổi</td>
-                        <td class="py-3 px-3 text-center text-amber-600 font-semibold">${item.totalAbsent}</td>
-                        <td class="py-3 px-3 text-emerald-700 font-medium">${item.hwCompleted}/${item.totalSessions} buổi</td>
-                        <td class="py-3 px-3 text-center">
-                            <button onclick="copyMonthlyZalo('${item.name}', ${item.totalSessions}, ${item.totalAbsent}, ${item.hwCompleted})" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 py-1.5 rounded-lg font-semibold shadow">
-                                <i class="fab fa-whatsapp"></i> Gửi Zalo Tháng
-                            </button>
-                        </td>
-                    `;
-                    tbody.appendChild(tr);
-                });
+                tbody.innerHTML = `<tr><td colspan="5" class="text-center py-6 text-slate-400">Chưa có dữ liệu học sinh trong tháng này.</td></tr>`;
+                return;
             }
 
-            document.getElementById('monthlyModal').classList.remove('hidden');
+            summaryArray.forEach((item, idx) => {
+                const detailRowId = `monthly_detail_${idx}`;
+                const tr = document.createElement('tr');
+                tr.className = idx % 2 === 0 ? 'bg-slate-50' : 'bg-white';
+                tr.innerHTML = `
+                    <td class="py-3 px-3 font-semibold text-slate-800">${item.name}</td>
+                    <td class="py-3 px-3 text-center font-bold text-sky-600">${item.totalSessions} buổi</td>
+                    <td class="py-3 px-3 text-center text-rose-600 font-semibold">${item.totalAbsent}</td>
+                    <td class="py-3 px-3 text-center text-emerald-700 font-medium">${item.hwCompleted}/${item.totalSessions}</td>
+                    <td class="py-3 px-3 text-center">
+                        <div class="flex items-center justify-center gap-1.5">
+                            <button onclick="document.getElementById('${detailRowId}').classList.toggle('hidden')" class="bg-sky-100 hover:bg-sky-200 text-sky-800 text-xs px-2.5 py-1.5 rounded-lg font-semibold">
+                                <i class="fas fa-list-ul"></i> Xem từng ngày
+                            </button>
+                            <button onclick="copyMonthlyZalo(${idx})" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-2.5 py-1.5 rounded-lg font-semibold shadow">
+                                <i class="fab fa-whatsapp"></i> Copy Zalo
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+
+                // Dòng mở rộng hiển thị chi tiết từng ngày của học sinh
+                const detailTr = document.createElement('tr');
+                detailTr.id = detailRowId;
+                detailTr.className = 'hidden bg-teal-50/40';
+                detailTr.innerHTML = `
+                    <td colspan="5" class="p-3">
+                        <div class="space-y-2 text-xs">
+                            ${item.dailyLogs.map(log => `
+                                <div class="bg-white p-2.5 rounded-xl border border-teal-100 shadow-sm">
+                                    <div class="flex justify-between font-bold text-teal-900 mb-1">
+                                        <span>📅 ${log.date} — ${log.title}</span>
+                                        <span class="${log.absent.includes('Vắng') ? 'text-rose-600' : 'text-emerald-600'}">${log.absent}</span>
+                                    </div>
+                                    ${log.lessonContent ? `<div class="text-slate-500 mb-1"><b>Nội dung bài học:</b> ${log.lessonContent}</div>` : ''}
+                                    <div class="text-slate-700"><b>Thái độ:</b> ${log.attitude} | <b>BTVN:</b> ${log.hw}</div>
+                                    <div class="text-slate-700"><b>Nhận xét:</b> ${log.spirit}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(detailTr);
+            });
         }
 
         function closeMonthlySummary() {
             document.getElementById('monthlyModal').classList.add('hidden');
         }
 
-        function copyMonthlyZalo(name, sessions, absent, hw) {
-            const text = `🌟 [LIGHTHOUSE ENGLISH - TỔNG KẾT THÁNG] 🌟\n-----------------------------\nLớp: ${appData[currentClassKey].name}\nHọc sinh: ${name}\n- Tổng số buổi tham gia: ${sessions} buổi\n- Số buổi vắng: ${absent}\n- Hoàn thành bài tập về nhà: ${hw}/${sessions} buổi\n👉 Cảm ơn phụ huynh đã đồng hành cùng cô Linda!`;
+        function copyMonthlyZalo(studentIdx) {
+            const list = Object.values(currentMonthlyData.studentMap || {});
+            const item = list[studentIdx];
+            if (!item) return;
+
+            const monthParts = currentMonthlyData.selectedMonth.split('-');
+            const monthLabel = `${monthParts[1]}/${monthParts[0]}`;
+
+            const dailyText = item.dailyLogs.map(log =>
+                `📅 ${log.date} (${log.title}):\n` +
+                (log.lessonContent ? `   • Bài học: ${log.lessonContent}\n` : '') +
+                `   • Điểm danh: ${log.absent} | Thái độ: ${log.attitude}\n` +
+                `   • BTVN: ${log.hw}\n` +
+                `   • Nhận xét: ${log.spirit}`
+            ).join('\n\n');
+
+            const text =
+                `🌟 [LIGHTHOUSE ENGLISH - TỔNG KẾT THÁNG ${monthLabel}] 🌟\n` +
+                `-----------------------------\n` +
+                `Lớp: ${appData[currentClassKey].name}\n` +
+                `Học sinh: ${item.name}\n` +
+                `• Tổng số buổi: ${item.totalSessions} buổi (Vắng: ${item.totalAbsent})\n` +
+                `• Hoàn thành BTVN: ${item.hwCompleted}/${item.totalSessions} buổi\n\n` +
+                `📖 CHI TIẾT TỪNG BUỔI HỌC:\n${dailyText}\n\n` +
+                `👉 Cảm ơn phụ huynh đã đồng hành cùng Ms Linda!`;
+
             navigator.clipboard.writeText(text).then(() => {
-                alert(`Đã copy tổng kết tháng của bé ${name} để gửi Zalo!`);
+                alert(`Đã copy tổng kết tháng ${monthLabel} (kèm chi tiết từng ngày) của bé ${item.name}!`);
             });
         }
 
-        // Xuất JSON Backup
+        // Sao lưu & Khôi phục JSON dự phòng
         function exportJSONData() {
             const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData, null, 2));
-            const downloadAnchor = document.createElement('a');
-            downloadAnchor.setAttribute("href", dataStr);
-            downloadAnchor.setAttribute("download", "lighthouse_data_backup.json");
-            document.body.appendChild(downloadAnchor);
-            downloadAnchor.click();
-            downloadAnchor.remove();
+            const a = document.createElement('a');
+            a.setAttribute("href", dataStr);
+            a.setAttribute("download", `lighthouse_backup_${new Date().toISOString().slice(0,10)}.json`);
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
         }
 
-        // Reset Data
-        function resetData() {
-            if (confirm("Khôi phục toàn bộ dữ liệu mẫu ban đầu?")) {
-                localStorage.removeItem('lighthouse_app_data');
-                appData = JSON.parse(JSON.stringify(defaultData));
-                currentClassKey = 'flyers7';
-                currentUnit = "Buổi học ngày 6.11.2026";
-                renderClassSelectOptions();
-                renderUnitSelectOptions();
-                renderApp();
-            }
+        function importJSONData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (confirm("Khôi phục dữ liệu từ file sao lưu này và đồng bộ lên Supabase?")) {
+                        appData = parsed;
+                        currentClassKey = Object.keys(appData)[0];
+                        saveData();
+                        initUI();
+                        alert("Khôi phục dữ liệu thành công!");
+                    }
+                } catch (err) {
+                    alert("File JSON không hợp lệ!");
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
         }
 
         // Modal Card Cá Nhân
-        function openStudentModalDirect(st) {
-            openStudentModal(st, currentUnit);
+        function openStudentModalById(id) {
+            const session = getCurrentSession();
+            const st = session.students.find(s => s.id === id);
+            if (st) openStudentModal(st, session);
         }
 
-        function openStudentModal(st, unitName) {
+        function openStudentModal(st, session) {
             activeStudent = st;
             document.getElementById('modalStudentName').textContent = st.name;
             document.getElementById('modalClassName').textContent = `${appData[currentClassKey].name} - Lighthouse English`;
             document.getElementById('modalAvatar').src = st.avatar;
-            document.getElementById('modalSticker').textContent = st.sticker;
-            document.getElementById('modalUnitDisplay').innerHTML = `📅 Nội dung báo cáo: <b>${unitName || currentUnit}</b>`;
-            document.getElementById('modalComment').textContent = st.spirit + ". Bài tập về nhà: " + st.hw + ".";
+            document.getElementById('modalSticker').textContent = st.sticker || "🌟 Super Star";
+            document.getElementById('modalUnitDisplay').innerHTML = `📅 ${formatDateVN(session.date)} — <b>${session.title}</b>`;
+            document.getElementById('modalLessonContent').textContent = session.lessonContent ? `Nội dung bài học: ${session.lessonContent}` : '';
+            document.getElementById('modalComment').textContent = `${st.spirit}. Bài tập về nhà: ${st.hw}.`;
 
             const sk = st.skills || { vocab: 5, listening: 5, attitude: 5, homework: "Đạt" };
             const getStars = (num) => "⭐".repeat(num);
 
-            const skillsContainer = document.getElementById('modalSkills');
-            skillsContainer.innerHTML = `
+            document.getElementById('modalSkills').innerHTML = `
                 <div class="flex justify-between items-center bg-white p-2.5 rounded-xl border border-slate-100">
                     <span class="text-slate-600 font-medium">Từ Vựng & Ngữ Pháp</span>
-                    <span class="text-amber-400 font-bold tracking-tight">${getStars(sk.vocab)}</span>
+                    <span class="text-amber-400 font-bold">${getStars(sk.vocab)}</span>
                 </div>
                 <div class="flex justify-between items-center bg-white p-2.5 rounded-xl border border-slate-100">
                     <span class="text-slate-600 font-medium">Nghe & Phát Âm</span>
-                    <span class="text-amber-400 font-bold tracking-tight">${getStars(sk.listening)}</span>
+                    <span class="text-amber-400 font-bold">${getStars(sk.listening)}</span>
                 </div>
                 <div class="flex justify-between items-center bg-white p-2.5 rounded-xl border border-slate-100">
                     <span class="text-slate-600 font-medium">Thái Độ Tương Tác</span>
-                    <span class="text-amber-400 font-bold tracking-tight">${getStars(sk.attitude)}</span>
+                    <span class="text-amber-400 font-bold">${getStars(sk.attitude)}</span>
                 </div>
                 <div class="flex justify-between items-center bg-white p-2.5 rounded-xl border border-slate-100">
                     <span class="text-slate-600 font-medium">Hoàn Thành Bài Tập</span>
                     <span class="text-emerald-600 font-bold">${sk.homework}</span>
                 </div>
             `;
-
             document.getElementById('studentModal').classList.remove('hidden');
         }
 
@@ -841,19 +1136,29 @@
             document.getElementById('studentModal').classList.add('hidden');
         }
 
-        // Copy Links & Zalo
         function copyStudentLink(studentId) {
-            const url = `${window.location.origin}${window.location.pathname}?class=${currentClassKey}&student=${studentId}`;
+            const url = `${window.location.origin}${window.location.pathname}?class=${currentClassKey}&session=${currentSessionId}&student=${studentId}`;
             navigator.clipboard.writeText(url).then(() => {
-                alert("Đã copy link báo cáo cá nhân của bé! Hãy gửi link này cho phụ huynh.");
+                alert("Đã copy link báo cáo cá nhân! Phụ huynh bấm vào sẽ xem được ngay dữ liệu mới nhất.");
             });
         }
 
         function copyCurrentStudentZalo() {
             if (!activeStudent) return;
-            const text = `🌟 [LIGHTHOUSE ENGLISH BY MS LINDA] 🌟\n-----------------------------\nBáo cáo lớp: ${appData[currentClassKey].name}\nNội dung: ${currentUnit}\nHọc sinh: ${activeStudent.name}\n- Thái độ học tập: ${activeStudent.attitude}\n- Tinh thần bài học: ${activeStudent.spirit}\n- Bài tập về nhà: ${activeStudent.hw}\n👉 Xem bảng chi tiết tại: ${window.location.origin}${window.location.pathname}?class=${currentClassKey}&student=${activeStudent.id}`;
+            const session = getCurrentSession();
+            const text =
+                `🌟 [LIGHTHOUSE ENGLISH BY MS LINDA] 🌟\n` +
+                `-----------------------------\n` +
+                `Lớp: ${appData[currentClassKey].name}\n` +
+                `Buổi học: ${formatDateVN(session.date)} - ${session.title}\n` +
+                (session.lessonContent ? `Nội dung bài học: ${session.lessonContent}\n` : '') +
+                `Học sinh: ${activeStudent.name}\n` +
+                `• Thái độ học tập: ${activeStudent.attitude}\n` +
+                `• Nhận xét: ${activeStudent.spirit}\n` +
+                `• Bài tập về nhà: ${activeStudent.hw}\n` +
+                `👉 Xem phiếu báo cáo: ${window.location.origin}${window.location.pathname}?class=${currentClassKey}&session=${session.id}&student=${activeStudent.id}`;
             navigator.clipboard.writeText(text).then(() => {
-                alert("Đã copy tin nhắn Zalo kèm tên buổi học! Cô chỉ cần vào Zalo dán (Ctrl+V) để gửi cho phụ huynh.");
+                alert("Đã copy tin nhắn Zalo kèm nội dung bài học!");
             });
         }
     </script>
