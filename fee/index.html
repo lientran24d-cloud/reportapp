@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lighthouse English - Học Phí & Công Nợ</title>
+    <title>Lighthouse English - Học Phí & Phiếu Thu</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
@@ -12,12 +12,12 @@
         body { font-family: 'Lexend', sans-serif; }
         .gradient-bg { background: linear-gradient(135deg, #0284c7 0%, #0369a1 55%, #0f766e 100%); }
         .card-shadow { box-shadow: 0 10px 25px -5px rgba(2, 132, 199, 0.1), 0 8px 10px -6px rgba(2, 132, 199, 0.08); }
+        .slip-header { background: linear-gradient(180deg, #ff8a5b 0%, #ff6b6b 100%); }
         @media print { .no-print { display: none !important; } }
     </style>
 </head>
 <body class="bg-slate-50 min-h-screen pb-14">
 
-    <!-- HEADER -->
     <header class="gradient-bg text-white shadow-lg no-print">
         <div class="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
@@ -34,23 +34,24 @@
                                 <i class="fas fa-spinner fa-spin"></i> Đang đồng bộ...
                             </span>
                         </div>
-                        <h1 class="text-2xl sm:text-3xl font-extrabold">Quản Lý Học Phí & Công Nợ</h1>
+                        <h1 class="text-2xl sm:text-3xl font-extrabold">Quản Lý Học Phí & Phiếu Thu</h1>
                         <p id="classMeta" class="text-sky-100 text-sm mt-0.5">Đồng bộ trực tiếp từ App Đánh Giá Buổi Học</p>
                     </div>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2.5 bg-white/10 backdrop-blur-md p-2.5 rounded-2xl">
-                    <select id="classSelect" onchange="onFilterChange()" class="bg-white text-slate-800 text-sm font-semibold rounded-xl px-3 py-2"></select>
-                    <input type="month" id="monthPicker" onchange="onFilterChange()" class="bg-white text-slate-800 text-sm font-semibold rounded-xl px-3 py-2">
-                    <select id="calcModeSelect" onchange="renderAll()" class="bg-white text-slate-800 text-sm font-semibold rounded-xl px-3 py-2" title="Quy tắc tính tiền">
-                        <option value="attended_plus_makeup">Tính: Học đủ + Đã học bù</option>
-                        <option value="all_sessions_minus_unexcused">Tính: Tất cả trừ vắng chưa bù</option>
+                    <select id="classSelect" onchange="renderAll()" class="bg-white text-slate-800 text-sm font-semibold rounded-xl px-3 py-2"></select>
+                    <select id="scopeSelect" onchange="renderAll()" class="bg-white text-slate-800 text-sm font-semibold rounded-xl px-3 py-2">
+                        <option value="month">Theo tháng</option>
+                        <option value="last10">10 buổi gần nhất</option>
+                        <option value="all">Toàn bộ buổi đã học</option>
                     </select>
+                    <input type="month" id="monthPicker" onchange="renderAll()" class="bg-white text-slate-800 text-sm font-semibold rounded-xl px-3 py-2">
+                    <button onclick="openBankModal()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold px-3.5 py-2 rounded-xl text-sm flex items-center gap-1.5">
+                        <i class="fas fa-qrcode"></i> TK Ngân Hàng
+                    </button>
                     <button onclick="saveTuitionConfig()" class="bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold px-4 py-2 rounded-xl text-sm flex items-center gap-1.5 shadow">
                         <i class="fas fa-cloud-upload-alt"></i> Lưu Cloud
-                    </button>
-                    <button onclick="window.print()" class="bg-white/15 hover:bg-white/25 text-white font-semibold px-3 py-2 rounded-xl text-sm">
-                        <i class="fas fa-print"></i>
                     </button>
                 </div>
             </div>
@@ -58,16 +59,14 @@
     </header>
 
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-5">
-
-        <!-- KPI TỔNG QUAN -->
         <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-white rounded-2xl p-4 border border-slate-100 card-shadow">
-                <div class="text-xs font-bold text-slate-400 uppercase">Số buổi trong tháng</div>
+                <div class="text-xs font-bold text-slate-400 uppercase">Số buổi trong kỳ</div>
                 <div id="kpiSessions" class="text-2xl font-extrabold text-sky-800 mt-1">0</div>
-                <div id="kpiSessionDates" class="text-xs text-slate-500 mt-1 truncate">Chưa có buổi</div>
+                <div id="kpiSessionDates" class="text-xs text-slate-500 mt-1 truncate">—</div>
             </div>
             <div class="bg-white rounded-2xl p-4 border border-slate-100 card-shadow">
-                <div class="text-xs font-bold text-slate-400 uppercase">Tổng học phí dự kiến</div>
+                <div class="text-xs font-bold text-slate-400 uppercase">Tổng học phí</div>
                 <div id="kpiTotalAmount" class="text-2xl font-extrabold text-emerald-700 mt-1">0đ</div>
                 <div id="kpiStudentCount" class="text-xs text-slate-500 mt-1">0 học sinh</div>
             </div>
@@ -77,57 +76,131 @@
                 <div class="text-xs text-slate-500 mt-1">Cập nhật theo từng em</div>
             </div>
             <div class="bg-white rounded-2xl p-4 border border-slate-100 card-shadow">
-                <div class="text-xs font-bold text-slate-400 uppercase">Mức giá mặc định lớp</div>
-                <div class="flex items-center gap-2 mt-1">
-                    <input type="number" id="classDefaultRate" min="0" step="5000" onchange="updateClassDefaultRate(this.value)"
-                           class="w-full border border-slate-200 rounded-lg px-2.5 py-1 text-sm font-bold text-sky-900" placeholder="VD: 200000">
-                </div>
-                <div class="text-xs text-slate-500 mt-1">Áp dụng khi em chưa có giá riêng</div>
+                <div class="text-xs font-bold text-slate-400 uppercase">Đơn giá mặc định lớp</div>
+                <input type="number" id="classDefaultRate" min="0" step="5000" onchange="updateClassDefaultRate(this.value)"
+                       class="w-full border border-slate-200 rounded-lg px-2.5 py-1 text-sm font-bold text-sky-900 mt-1" placeholder="VD: 150000">
             </div>
         </section>
 
-        <!-- BẢNG TÍNH HỌC PHÍ TỪNG HỌC SINH -->
         <section class="bg-white rounded-2xl card-shadow overflow-hidden border border-slate-100">
-            <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                    <h2 class="text-base font-extrabold text-slate-800">Bảng Chuyên Cần & Tính Học Phí Chi Tiết</h2>
-                    <p class="text-xs text-slate-500">Tick vào buổi vắng để đánh dấu <strong>Đã học bù</strong>. Nhập đơn giá riêng cho từng học sinh để hệ thống tự tính.</p>
-                </div>
+            <div class="px-5 py-4 border-b border-slate-100">
+                <h2 class="text-base font-extrabold text-slate-800">Bảng Chuyên Cần & Tính Học Phí Từng Học Sinh</h2>
+                <p class="text-xs text-slate-500">Tick vào buổi vắng để tính <strong>Đã học bù</strong>. Nhập đơn giá riêng cho từng em. Bấm <strong>Phiếu HP</strong> để xem & gửi thông báo.</p>
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse text-xs sm:text-sm">
                     <thead>
                         <tr class="bg-sky-900 text-white uppercase text-[11px] tracking-wider">
                             <th class="py-3.5 px-3 text-center w-10">STT</th>
-                            <th class="py-3.5 px-3 min-w-[150px]">Học sinh / PH</th>
-                            <th class="py-3.5 px-3 min-w-[170px]">Học đủ</th>
-                            <th class="py-3.5 px-3 min-w-[210px]">Vắng & Tick Học bù</th>
-                            <th class="py-3.5 px-3 text-right min-w-[125px]">Đơn giá/buổi</th>
-                            <th class="py-3.5 px-3 text-right min-w-[115px]">Điều chỉnh (+/-)</th>
-                            <th class="py-3.5 px-3 text-right min-w-[130px]">Thành tiền</th>
-                            <th class="py-3.5 px-3 text-center min-w-[105px]">Trạng thái</th>
-                            <th class="py-3.5 px-3 text-center no-print min-w-[135px]">Thông báo</th>
+                            <th class="py-3.5 px-3">Học sinh / PH</th>
+                            <th class="py-3.5 px-3">Học đủ</th>
+                            <th class="py-3.5 px-3">Vắng & Tick Học bù</th>
+                            <th class="py-3.5 px-3 text-right">Đơn giá/buổi</th>
+                            <th class="py-3.5 px-3 text-right">Điều chỉnh</th>
+                            <th class="py-3.5 px-3 text-right">Thành tiền</th>
+                            <th class="py-3.5 px-3 text-center">Thu tiền</th>
+                            <th class="py-3.5 px-3 text-center no-print">Thông báo</th>
                         </tr>
                     </thead>
                     <tbody id="tuitionTableBody" class="divide-y divide-slate-100"></tbody>
                 </table>
             </div>
         </section>
+    </main>
 
-        <!-- KHUNG XEM & GỬI THÔNG BÁO HỌC PHÍ -->
-        <section class="bg-white rounded-2xl card-shadow p-5 border border-slate-100 no-print">
-            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-                <div>
-                    <h3 class="text-base font-extrabold text-slate-800">Mẫu Thông Báo Học Phí Gửi Phụ Huynh (Zalo)</h3>
-                    <p id="noticeTargetLabel" class="text-xs text-slate-500">Bấm "Tạo TB" ở từng dòng để xem và sao chép.</p>
+    <!-- MODAL PHIẾU HỌC PHÍ (PHONG CÁCH PHIẾU GỬI PHỤ HUYNH) -->
+    <div id="slipModal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl my-6">
+            <div id="slipPrintable" class="bg-[#fffaf7]">
+                <div class="slip-header text-white text-center px-6 py-7 relative">
+                    <button onclick="closeSlipModal()" class="no-print absolute top-3 right-3 bg-black/20 hover:bg-black/30 text-white w-8 h-8 rounded-full">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    <div class="text-xs font-bold tracking-widest uppercase opacity-95">LIGHTHOUSE ENGLISH - MS LINDA</div>
+                    <h3 class="text-3xl font-extrabold mt-1">PHIẾU HỌC PHÍ</h3>
+                    <div id="slipPeriod" class="text-sm font-medium mt-1 opacity-95"></div>
                 </div>
-                <button onclick="copyNotice()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-4 py-2 rounded-xl text-sm flex items-center gap-2">
-                    <i class="fas fa-copy"></i> Copy Thông Báo
+
+                <div class="p-5 space-y-4 text-sm">
+                    <div class="bg-orange-50 border border-orange-200/70 text-orange-900 rounded-2xl p-3.5 text-center font-medium" id="slipGreeting"></div>
+
+                    <div class="flex items-center justify-between border-b border-orange-100 pb-2.5">
+                        <span class="text-slate-500">Học sinh</span>
+                        <span id="slipStudent" class="font-extrabold text-slate-900 text-base"></span>
+                    </div>
+
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-500">Học phí / buổi</span>
+                        <span id="slipRate" class="font-bold text-slate-800"></span>
+                    </div>
+
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-500">Số buổi tính phí</span>
+                        <span id="slipCount" class="font-bold text-slate-800"></span>
+                    </div>
+
+                    <div>
+                        <div class="text-xs text-center text-slate-500 mb-2">Các buổi đã học / đã học bù</div>
+                        <div id="slipDatesGrid" class="grid grid-cols-4 gap-2"></div>
+                    </div>
+
+                    <div id="slipAbsentNote" class="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-2.5 hidden"></div>
+
+                    <div class="bg-orange-50 border-2 border-orange-300 rounded-2xl p-4 text-center">
+                        <div class="text-xs font-bold uppercase text-orange-700 tracking-wider">Tổng học phí</div>
+                        <div id="slipTotal" class="text-3xl font-extrabold text-rose-600 mt-1"></div>
+                    </div>
+
+                    <div class="bg-white border border-orange-200 rounded-2xl p-3.5 flex items-center gap-3">
+                        <img id="slipQr" src="" alt="QR Chuyển khoản" class="w-24 h-24 rounded-xl border object-contain bg-white shrink-0">
+                        <div class="text-xs space-y-1">
+                            <div id="slipBank" class="font-extrabold text-rose-600 text-sm"></div>
+                            <div><span class="text-slate-500">STK:</span> <strong id="slipAccount"></strong></div>
+                            <div><span class="text-slate-500">Chủ TK:</span> <strong id="slipHolder"></strong></div>
+                            <div><span class="text-slate-500">Nội dung:</span> <strong id="slipMemo"></strong></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-4 bg-white border-t flex flex-wrap gap-2 no-print">
+                <button onclick="copySlipText()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-3 rounded-xl text-xs">
+                    <i class="fas fa-copy"></i> Copy Text Zalo
+                </button>
+                <button onclick="printSlip()" class="bg-sky-600 hover:bg-sky-700 text-white font-semibold py-2.5 px-3 rounded-xl text-xs">
+                    <i class="fas fa-print"></i> In / Lưu PDF
+                </button>
+                <button onclick="closeSlipModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2.5 px-3 rounded-xl text-xs">
+                    Đóng
                 </button>
             </div>
-            <textarea id="noticePreview" rows="9" class="w-full border border-slate-200 rounded-2xl p-4 text-sm text-slate-700 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-400"></textarea>
-        </section>
-    </main>
+        </div>
+    </div>
+
+    <!-- MODAL CẤU HÌNH NGÂN HÀNG -->
+    <div id="bankModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4">
+            <h3 class="text-lg font-extrabold text-slate-800">Cấu Hình Tài Khoản Nhận Học Phí</h3>
+            <div class="space-y-3 text-sm">
+                <div>
+                    <label class="text-xs font-bold text-slate-600">Mã ngân hàng VietQR (VD: TCB, VCB, MB, ACB)</label>
+                    <input id="cfgBankCode" class="w-full border rounded-xl px-3 py-2 mt-1" placeholder="TCB">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-slate-600">Số tài khoản</label>
+                    <input id="cfgAccount" class="w-full border rounded-xl px-3 py-2 mt-1">
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-slate-600">Chủ tài khoản</label>
+                    <input id="cfgHolder" class="w-full border rounded-xl px-3 py-2 mt-1" placeholder="TRAN THI PHUONG LIEN">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeBankModal()" class="px-4 py-2 bg-slate-100 rounded-xl text-sm font-semibold">Hủy</button>
+                <button onclick="saveBankConfig()" class="px-4 py-2 bg-sky-600 text-white rounded-xl text-sm font-semibold">Lưu</button>
+            </div>
+        </div>
+    </div>
 
     <script>
         const SUPABASE_URL = 'https://fiurbtdjtmpkdpngewxo.supabase.co';
@@ -141,9 +214,17 @@
             : null;
 
         let classData = JSON.parse(localStorage.getItem('lighthouse_app_v2') || '{}');
-        let tuitionData = JSON.parse(localStorage.getItem('lighthouse_tuition_v1') || '{"classRates":{},"students":{},"makeup":{},"paid":{}}');
+        let tuitionData = JSON.parse(localStorage.getItem('lighthouse_tuition_v1') || '{"classRates":{},"students":{},"makeup":{},"paid":{},"bank":{"code":"TCB","account":"","holder":"TRAN THI PHUONG LIEN"}}');
+        let currentRows = [];
+        let currentSlipText = '';
 
         const formatVND = (n) => new Intl.NumberFormat('vi-VN').format(Math.round(Number(n) || 0)) + 'đ';
+        const weekdayVN = (dateStr) => {
+            const d = new Date(dateStr + 'T00:00:00');
+            if (isNaN(d)) return '';
+            const map = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+            return map[d.getDay()];
+        };
 
         function setSyncBadge(ok, text) {
             const el = document.getElementById('syncBadge');
@@ -168,48 +249,32 @@
                         localStorage.setItem('lighthouse_app_v2', JSON.stringify(classData));
                     }
                     if (tuitionRes.data?.data) {
-                        tuitionData = Object.assign({ classRates: {}, students: {}, makeup: {}, paid: {} }, tuitionRes.data.data);
+                        tuitionData = Object.assign({ classRates: {}, students: {}, makeup: {}, paid: {}, bank: { code: 'TCB', account: '', holder: 'TRAN THI PHUONG LIEN' } }, tuitionRes.data.data);
                         localStorage.setItem('lighthouse_tuition_v1', JSON.stringify(tuitionData));
                     }
                     setSyncBadge(true, 'Đã đồng bộ Supabase');
-                } catch (err) {
-                    console.error(err);
+                } catch (e) {
                     setSyncBadge(false, 'Dùng cache cục bộ');
                 }
             } else {
                 setSyncBadge(false, 'Chế độ offline');
             }
 
-            const classKeys = Object.keys(classData);
-            const select = document.getElementById('classSelect');
-            select.innerHTML = classKeys.map(k => `<option value="${k}">${classData[k].name || k}</option>`).join('');
-
-            // Tự chọn tháng mới nhất có dữ liệu nếu tháng hiện tại rỗng
-            if (classKeys.length > 0) {
-                const sessions = classData[classKeys[0]].sessions || [];
-                const curMonth = document.getElementById('monthPicker').value;
-                if (!sessions.some(s => (s.date || '').startsWith(curMonth)) && sessions.length > 0) {
-                    const latestDate = sessions.map(s => s.date).filter(Boolean).sort().pop();
-                    if (latestDate) document.getElementById('monthPicker').value = latestDate.slice(0, 7);
-                }
-            }
+            const keys = Object.keys(classData);
+            document.getElementById('classSelect').innerHTML = keys.map(k => `<option value="${k}">${classData[k].name || k}</option>`).join('');
             renderAll();
         }
 
-        function onFilterChange() { renderAll(); }
-
-        function getStudentKey(classKey, student) {
-            return `${classKey}__${student.id || student.name}`;
+        function getSessionsByScope(cls, scope, month) {
+            const sessions = [...(cls.sessions || [])].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+            if (scope === 'last10') return sessions.slice(-10);
+            if (scope === 'all') return sessions;
+            return sessions.filter(s => (s.date || '').startsWith(month));
         }
 
-        function getMakeupSetKey(classKey, month, studentKey) {
-            return `${classKey}__${month}__${studentKey}`;
-        }
-
-        // CÂU LỆNH TÍNH TOÁN HỌC PHÍ CHO TỪNG HỌC SINH
-        function calculateStudentTuition(classKey, month, student, sessions, mode) {
-            const sKey = getStudentKey(classKey, student);
-            const mKey = getMakeupSetKey(classKey, month, sKey);
+        function calculateStudentTuition(classKey, periodKey, student, sessions) {
+            const sKey = `${classKey}__${student.id || student.name}`;
+            const mKey = `${classKey}__${periodKey}__${sKey}`;
             const makeupIds = new Set(tuitionData.makeup?.[mKey] || []);
 
             const presentSessions = [];
@@ -219,8 +284,7 @@
             sessions.forEach(sess => {
                 const st = (sess.students || []).find(x => (x.id && x.id === student.id) || x.name === student.name);
                 if (!st) return;
-                const isAbsent = st.absent && st.absent !== '0';
-                if (!isAbsent) {
+                if (!st.absent || st.absent === '0') {
                     presentSessions.push(sess);
                 } else {
                     absentSessions.push({ session: sess, absentType: st.absent });
@@ -230,121 +294,68 @@
 
             const defaultRate = Number(tuitionData.classRates?.[classKey] || 0);
             const cfg = tuitionData.students?.[sKey] || {};
-            const ratePerSession = (cfg.rate !== undefined && cfg.rate !== '' && cfg.rate !== null)
-                ? Number(cfg.rate)
-                : defaultRate;
+            const hasCustomRate = cfg.rate !== undefined && cfg.rate !== '' && cfg.rate !== null;
+            const ratePerSession = hasCustomRate ? Number(cfg.rate) : defaultRate;
             const adjustment = Number(cfg.adjustment || 0);
 
-            const billableSessions = mode === 'all_sessions_minus_unexcused'
-                ? Math.max(0, (presentSessions.length + absentSessions.length) - Math.max(0, absentSessions.length - makeupSessions.length))
-                : (presentSessions.length + makeupSessions.length);
-
-            const subtotal = billableSessions * ratePerSession;
-            const total = Math.max(0, subtotal + adjustment);
+            const billableSessions = presentSessions.length + makeupSessions.length;
+            const total = Math.max(0, billableSessions * ratePerSession + adjustment);
 
             return {
-                sKey,
-                presentSessions,
-                absentSessions,
-                makeupSessions,
-                ratePerSession,
-                hasCustomRate: cfg.rate !== undefined && cfg.rate !== '' && cfg.rate !== null,
-                adjustment,
-                billableSessions,
-                subtotal,
-                total,
-                isPaid: Boolean(tuitionData.paid?.[`${mKey}`])
+                sKey, mKey, presentSessions, absentSessions, makeupSessions,
+                ratePerSession, hasCustomRate, adjustment, billableSessions, total,
+                isPaid: Boolean(tuitionData.paid?.[mKey])
             };
-        }
-
-        function updateClassDefaultRate(val) {
-            const classKey = document.getElementById('classSelect').value;
-            tuitionData.classRates[classKey] = Number(val) || 0;
-            localStorage.setItem('lighthouse_tuition_v1', JSON.stringify(tuitionData));
-            renderAll();
-        }
-
-        function updateStudentRate(sKey, val) {
-            tuitionData.students[sKey] = tuitionData.students[sKey] || {};
-            tuitionData.students[sKey].rate = val === '' ? '' : Number(val);
-            localStorage.setItem('lighthouse_tuition_v1', JSON.stringify(tuitionData));
-            renderAll();
-        }
-
-        function updateStudentAdjustment(sKey, val) {
-            tuitionData.students[sKey] = tuitionData.students[sKey] || {};
-            tuitionData.students[sKey].adjustment = Number(val) || 0;
-            localStorage.setItem('lighthouse_tuition_v1', JSON.stringify(tuitionData));
-            renderAll();
-        }
-
-        function toggleMakeup(classKey, month, sKey, sessionId) {
-            const mKey = getMakeupSetKey(classKey, month, sKey);
-            const arr = new Set(tuitionData.makeup[mKey] || []);
-            if (arr.has(sessionId)) arr.delete(sessionId); else arr.add(sessionId);
-            tuitionData.makeup[mKey] = Array.from(arr);
-            localStorage.setItem('lighthouse_tuition_v1', JSON.stringify(tuitionData));
-            renderAll();
-        }
-
-        function togglePaid(mKey) {
-            tuitionData.paid[mKey] = !tuitionData.paid[mKey];
-            localStorage.setItem('lighthouse_tuition_v1', JSON.stringify(tuitionData));
-            renderAll();
         }
 
         function renderAll() {
             const classKey = document.getElementById('classSelect').value;
+            const scope = document.getElementById('scopeSelect').value;
             const month = document.getElementById('monthPicker').value;
-            const mode = document.getElementById('calcModeSelect').value;
             const cls = classData[classKey];
-
             if (!cls) return;
 
+            const periodKey = scope === 'month' ? month : scope;
             document.getElementById('classMeta').textContent = `${cls.name} • Lịch: ${cls.schedule || 'Chưa cập nhật'}`;
             document.getElementById('classDefaultRate').value = tuitionData.classRates?.[classKey] || '';
 
-            const monthSessions = (cls.sessions || []).filter(s => (s.date || '').startsWith(month));
-            document.getElementById('kpiSessions').textContent = monthSessions.length;
-            document.getElementById('kpiSessionDates').textContent = monthSessions.length
-                ? monthSessions.map(s => s.date.slice(5)).join(', ')
-                : 'Không có buổi trong tháng này';
+            const sessions = getSessionsByScope(cls, scope, month);
+            document.getElementById('kpiSessions').textContent = sessions.length;
+            document.getElementById('kpiSessionDates').textContent = sessions.map(s => (s.date || '').slice(5)).join(', ') || 'Không có buổi';
 
-            // Tổng hợp danh sách học sinh của lớp trong tháng (hoặc buổi gần nhất)
             const studentMap = new Map();
-            const sourceSessions = monthSessions.length ? monthSessions : (cls.sessions || []);
-            sourceSessions.forEach(s => (s.students || []).forEach(st => {
-                const key = st.id || st.name;
-                if (!studentMap.has(key)) studentMap.set(key, st);
+            const pool = sessions.length ? sessions : (cls.sessions || []);
+            pool.forEach(s => (s.students || []).forEach(st => {
+                const k = st.id || st.name;
+                if (!studentMap.has(k)) studentMap.set(k, st);
             }));
             const students = Array.from(studentMap.values());
 
+            currentRows = [];
             let totalAmount = 0, paidAmount = 0, unpaidAmount = 0;
-            const tbody = document.getElementById('tuitionTableBody');
 
+            const tbody = document.getElementById('tuitionTableBody');
             if (!students.length) {
-                tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400">Chưa có dữ liệu học sinh cho lớp này.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400">Chưa có học sinh.</td></tr>`;
             } else {
                 tbody.innerHTML = students.map((st, idx) => {
-                    const calc = calculateStudentTuition(classKey, month, st, monthSessions, mode);
-                    const mKey = getMakeupSetKey(classKey, month, calc.sKey);
+                    const calc = calculateStudentTuition(classKey, periodKey, st, sessions);
+                    currentRows.push({ student: st, calc, cls, scope, month, sessions });
 
                     totalAmount += calc.total;
                     if (calc.isPaid) paidAmount += calc.total; else unpaidAmount += calc.total;
 
                     const presentHtml = calc.presentSessions.length
-                        ? calc.presentSessions.map(s => `<span class="inline-block bg-emerald-50 text-emerald-700 border border-emerald-200 rounded px-1.5 py-0.5 text-[11px] mr-1 mb-1">${s.date.slice(5)}</span>`).join('')
+                        ? calc.presentSessions.map(s => `<span class="inline-block bg-emerald-50 text-emerald-700 border border-emerald-200 rounded px-1.5 py-0.5 text-[11px] mr-1 mb-1">${(s.date || '').slice(5)}</span>`).join('')
                         : `<span class="text-slate-400 text-xs">0 buổi</span>`;
 
                     const absentHtml = calc.absentSessions.length
                         ? calc.absentSessions.map(({ session: s, absentType }) => {
                             const checked = calc.makeupSessions.some(m => m.id === s.id) ? 'checked' : '';
-                            return `
-                                <label class="inline-flex items-center gap-1 bg-rose-50 text-rose-700 border border-rose-200 rounded px-1.5 py-0.5 text-[11px] mr-1 mb-1 cursor-pointer">
-                                    <input type="checkbox" ${checked} onchange="toggleMakeup('${classKey}','${month}','${calc.sKey}','${s.id}')">
-                                    <span>${s.date.slice(5)} (${absentType === '1 (KP)' ? 'KP' : 'P'}) → Bù</span>
-                                </label>
-                            `;
+                            return `<label class="inline-flex items-center gap-1 bg-rose-50 text-rose-700 border border-rose-200 rounded px-1.5 py-0.5 text-[11px] mr-1 mb-1 cursor-pointer">
+                                <input type="checkbox" ${checked} onchange="toggleMakeup('${classKey}','${periodKey}','${calc.sKey}','${s.id}')">
+                                <span>${(s.date || '').slice(5)} (${absentType === '1 (KP)' ? 'KP' : 'P'}) → Bù</span>
+                            </label>`;
                         }).join('')
                         : `<span class="text-slate-400 text-xs">Không vắng</span>`;
 
@@ -358,29 +369,26 @@
                             <td class="py-3 px-3">${presentHtml}</td>
                             <td class="py-3 px-3">${absentHtml}</td>
                             <td class="py-3 px-3 text-right">
-                                <input type="number" step="5000" min="0"
-                                    value="${calc.hasCustomRate ? calc.ratePerSession : ''}"
+                                <input type="number" step="5000" min="0" value="${calc.hasCustomRate ? calc.ratePerSession : ''}"
                                     placeholder="${tuitionData.classRates?.[classKey] || 0}"
                                     onchange="updateStudentRate('${calc.sKey}', this.value)"
                                     class="w-28 border border-slate-200 rounded-lg px-2 py-1 text-right font-semibold text-sky-900">
-                                <div class="text-[10px] text-slate-400 mt-0.5">${calc.billableSessions} buổi tính</div>
+                                <div class="text-[10px] text-slate-400 mt-0.5">${calc.billableSessions} buổi</div>
                             </td>
                             <td class="py-3 px-3 text-right">
-                                <input type="number" step="5000"
-                                    value="${calc.adjustment || ''}"
-                                    placeholder="0"
+                                <input type="number" step="5000" value="${calc.adjustment || ''}" placeholder="0"
                                     onchange="updateStudentAdjustment('${calc.sKey}', this.value)"
-                                    class="w-24 border border-slate-200 rounded-lg px-2 py-1 text-right text-slate-700">
+                                    class="w-24 border border-slate-200 rounded-lg px-2 py-1 text-right">
                             </td>
                             <td class="py-3 px-3 text-right font-extrabold text-emerald-700">${formatVND(calc.total)}</td>
                             <td class="py-3 px-3 text-center">
-                                <button onclick="togglePaid('${mKey}')" class="px-2.5 py-1 rounded-full text-xs font-bold ${calc.isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                                <button onclick="togglePaid('${calc.mKey}')" class="px-2.5 py-1 rounded-full text-xs font-bold ${calc.isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
                                     ${calc.isPaid ? 'Đã thu' : 'Chưa thu'}
                                 </button>
                             </td>
                             <td class="py-3 px-3 text-center no-print">
-                                <button onclick='generateNotice(${idx})' class="bg-sky-600 hover:bg-sky-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold">
-                                    Tạo TB
+                                <button type="button" data-open-slip="${idx}" class="bg-orange-500 hover:bg-orange-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow-sm">
+                                    Phiếu HP
                                 </button>
                             </td>
                         </tr>
@@ -388,67 +396,146 @@
                 }).join('');
             }
 
-            window.__currentTuitionRows = students.map(st => ({
-                student: st,
-                calc: calculateStudentTuition(classKey, month, st, monthSessions, mode),
-                cls,
-                month
-            }));
-
             document.getElementById('kpiTotalAmount').textContent = formatVND(totalAmount);
             document.getElementById('kpiStudentCount').textContent = `${students.length} học sinh`;
             document.getElementById('kpiPaidStatus').textContent = `${formatVND(paidAmount)} / ${formatVND(unpaidAmount)}`;
         }
 
-        function generateNotice(index) {
-            const row = window.__currentTuitionRows?.[index];
-            if (!row) return;
-            const { student, calc, cls, month } = row;
+        // Event delegation cho nút Phiếu HP (khắc phục lỗi không ra thông báo)
+        document.getElementById('tuitionTableBody').addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-open-slip]');
+            if (!btn) return;
+            openSlipModal(Number(btn.dataset.openSlip));
+        });
 
-            const fullDates = calc.presentSessions.map(s => s.date).join(', ') || 'Không có';
-            const absentDates = calc.absentSessions.map(x => `${x.session.date} (${x.absentType === '1 (KP)' ? 'KP' : 'Có phép'})`).join(', ') || 'Không vắng';
-            const makeupDates = calc.makeupSessions.map(s => s.date).join(', ') || 'Không có';
+        function openSlipModal(idx) {
+            const row = currentRows[idx];
+            if (!row) return alert('Không tìm thấy dữ liệu học sinh để tạo phiếu.');
+            const { student, calc, cls, scope, month } = row;
 
-            const text = [
-                `THÔNG BÁO HỌC PHÍ - LIGHTHOUSE ENGLISH (MS. LINDA)`,
-                `Kính gửi phụ huynh em: ${student.name} (PH: ${student.parent || 'Quý phụ huynh'})`,
-                `Lớp: ${cls.name} | Tháng: ${month}`,
-                `--------------------------------`,
-                `- Học đủ (${calc.presentSessions.length} buổi): ${fullDates}`,
-                `- Vắng (${calc.absentSessions.length} buổi): ${absentDates}`,
-                `- Đã học bù (${calc.makeupSessions.length} buổi): ${makeupDates}`,
-                `- Đơn giá: ${formatVND(calc.ratePerSession)}/buổi × ${calc.billableSessions} buổi tính phí`,
-                calc.adjustment ? `- Điều chỉnh: ${calc.adjustment > 0 ? '+' : ''}${formatVND(calc.adjustment)}` : null,
-                `=> TỔNG HỌC PHÍ CẦN ĐÓNG: ${formatVND(calc.total)}`,
-                `Trạng thái: ${calc.isPaid ? 'Đã thanh toán' : 'Chưa thanh toán'}`,
-                `Cảm ơn phụ huynh đã đồng hành cùng Ms. Linda!`
+            const periodLabel = scope === 'month' ? `Tháng ${month.split('-').reverse().join('/')}` : (scope === 'last10' ? 'Khoá 10 buổi gần nhất' : 'Toàn bộ buổi học');
+            const attendedList = [...calc.presentSessions, ...calc.makeupSessions].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+            document.getElementById('slipPeriod').textContent = `${cls.name} • ${periodLabel}`;
+            document.getElementById('slipGreeting').textContent = `Dạ em chào phụ huynh, con đã học xong ${calc.billableSessions} buổi. Em xin phép gửi học phí ${calc.billableSessions} buổi con đã học ạ.`;
+            document.getElementById('slipStudent').textContent = student.name;
+            document.getElementById('slipRate').textContent = formatVND(calc.ratePerSession);
+            document.getElementById('slipCount').textContent = `${calc.billableSessions} buổi`;
+            document.getElementById('slipTotal').textContent = formatVND(calc.total);
+
+            document.getElementById('slipDatesGrid').innerHTML = attendedList.length
+                ? attendedList.map(s => {
+                    const d = (s.date || '').split('-');
+                    const shortDate = d.length === 3 ? `${d[2]}/${d[1]}` : s.date;
+                    return `<div class="bg-white border border-orange-200 rounded-xl py-1.5 text-center">
+                        <div class="text-xs font-extrabold text-rose-600">${shortDate}</div>
+                        <div class="text-[10px] text-slate-400">${weekdayVN(s.date)}</div>
+                    </div>`;
+                }).join('')
+                : `<div class="col-span-4 text-center text-xs text-slate-400 py-2">Chưa có buổi học tính phí</div>`;
+
+            const absentNote = document.getElementById('slipAbsentNote');
+            if (calc.absentSessions.length) {
+                const unmakeup = calc.absentSessions.filter(x => !calc.makeupSessions.some(m => m.id === x.session.id));
+                absentNote.classList.remove('hidden');
+                absentNote.textContent = `Vắng: ${calc.absentSessions.map(x => (x.session.date || '').slice(5).split('-').reverse().join('/')).join(', ')} (Đã bù: ${calc.makeupSessions.length}, Chưa bù: ${unmakeup.length})`;
+            } else {
+                absentNote.classList.add('hidden');
+            }
+
+            const bank = tuitionData.bank || { code: 'TCB', account: '', holder: 'TRAN THI PHUONG LIEN' };
+            const cleanName = student.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9 ]/g, '').toUpperCase();
+            const memo = `HP ${calc.billableSessions} BUOI ${cleanName}`.trim();
+
+            document.getElementById('slipBank').textContent = bank.code || 'NGÂN HÀNG';
+            document.getElementById('slipAccount').textContent = bank.account || 'Chưa cấu hình';
+            document.getElementById('slipHolder').textContent = bank.holder || 'MS LINDA';
+            document.getElementById('slipMemo').textContent = memo;
+
+            const qrEl = document.getElementById('slipQr');
+            if (bank.account) {
+                qrEl.src = `https://img.vietqr.io/image/${encodeURIComponent(bank.code || 'TCB')}-${encodeURIComponent(bank.account)}-compact2.png?amount=${Math.round(calc.total)}&addInfo=${encodeURIComponent(memo)}&accountName=${encodeURIComponent(bank.holder || '')}`;
+            } else {
+                qrEl.src = 'https://via.placeholder.com/120?text=QR';
+            }
+
+            currentSlipText = [
+                `LIGHTHOUSE ENGLISH - MS LINDA`,
+                `PHIẾU HỌC PHÍ (${periodLabel})`,
+                `Học sinh: ${student.name} | Lớp: ${cls.name}`,
+                `Số buổi tính phí: ${calc.billableSessions} buổi × ${formatVND(calc.ratePerSession)}`,
+                `Ngày học: ${attendedList.map(s => (s.date || '').slice(5).split('-').reverse().join('/')).join(', ') || '—'}`,
+                `Tổng học phí: ${formatVND(calc.total)}`,
+                bank.account ? `CK: ${bank.code} - ${bank.account} (${bank.holder}) | ND: ${memo}` : ''
             ].filter(Boolean).join('\n');
 
-            document.getElementById('noticeTargetLabel').textContent = `Đang xem thông báo của ${student.name} (${cls.name} - ${month})`;
-            document.getElementById('noticePreview').value = text;
+            document.getElementById('slipModal').classList.remove('hidden');
         }
 
-        function copyNotice() {
-            const ta = document.getElementById('noticePreview');
-            if (!ta.value.trim()) return;
-            navigator.clipboard.writeText(ta.value);
-            alert('Đã sao chép thông báo học phí để gửi Zalo!');
+        function closeSlipModal() { document.getElementById('slipModal').classList.add('hidden'); }
+        function copySlipText() { navigator.clipboard.writeText(currentSlipText); alert('Đã sao chép nội dung phiếu học phí!'); }
+        function printSlip() {
+            const w = window.open('', '_blank', 'width=480,height=760');
+            w.document.write(`<html><head><title>Phiếu Học Phí</title><style>body{font-family:sans-serif;padding:16px;}</style></head><body>${document.getElementById('slipPrintable').innerHTML}</body></html>`);
+            w.document.close();
+            w.focus();
+            w.print();
         }
 
+        function openBankModal() {
+            const b = tuitionData.bank || {};
+            document.getElementById('cfgBankCode').value = b.code || 'TCB';
+            document.getElementById('cfgAccount').value = b.account || '';
+            document.getElementById('cfgHolder').value = b.holder || 'TRAN THI PHUONG LIEN';
+            document.getElementById('bankModal').classList.remove('hidden');
+        }
+        function closeBankModal() { document.getElementById('bankModal').classList.add('hidden'); }
+        function saveBankConfig() {
+            tuitionData.bank = {
+                code: document.getElementById('cfgBankCode').value.trim().toUpperCase() || 'TCB',
+                account: document.getElementById('cfgAccount').value.trim(),
+                holder: document.getElementById('cfgHolder').value.trim().toUpperCase()
+            };
+            localStorage.setItem('lighthouse_tuition_v1', JSON.stringify(tuitionData));
+            closeBankModal();
+            alert('Đã lưu thông tin ngân hàng!');
+        }
+
+        function updateClassDefaultRate(val) {
+            tuitionData.classRates[document.getElementById('classSelect').value] = Number(val) || 0;
+            localStorage.setItem('lighthouse_tuition_v1', JSON.stringify(tuitionData));
+            renderAll();
+        }
+        function updateStudentRate(sKey, val) {
+            tuitionData.students[sKey] = tuitionData.students[sKey] || {};
+            tuitionData.students[sKey].rate = val === '' ? '' : Number(val);
+            localStorage.setItem('lighthouse_tuition_v1', JSON.stringify(tuitionData));
+            renderAll();
+        }
+        function updateStudentAdjustment(sKey, val) {
+            tuitionData.students[sKey] = tuitionData.students[sKey] || {};
+            tuitionData.students[sKey].adjustment = Number(val) || 0;
+            localStorage.setItem('lighthouse_tuition_v1', JSON.stringify(tuitionData));
+            renderAll();
+        }
+        function toggleMakeup(classKey, periodKey, sKey, sessionId) {
+            const mKey = `${classKey}__${periodKey}__${sKey}`;
+            const set = new Set(tuitionData.makeup[mKey] || []);
+            if (set.has(sessionId)) set.delete(sessionId); else set.add(sessionId);
+            tuitionData.makeup[mKey] = Array.from(set);
+            localStorage.setItem('lighthouse_tuition_v1', JSON.stringify(tuitionData));
+            renderAll();
+        }
+        function togglePaid(mKey) {
+            tuitionData.paid[mKey] = !tuitionData.paid[mKey];
+            localStorage.setItem('lighthouse_tuition_v1', JSON.stringify(tuitionData));
+            renderAll();
+        }
         async function saveTuitionConfig() {
             localStorage.setItem('lighthouse_tuition_v1', JSON.stringify(tuitionData));
-            if (!supabaseClient) return alert('Đã lưu trên trình duyệt.');
-            setSyncBadge(true, 'Đang lưu...');
-            const { error } = await supabaseClient
-                .from(SUPABASE_TABLE)
-                .upsert({ id: TUITION_RECORD_ID, data: tuitionData }, { onConflict: 'id' });
-            if (error) {
-                setSyncBadge(false, 'Lỗi lưu Cloud');
-                alert('Lỗi lưu Supabase: ' + error.message);
-            } else {
-                setSyncBadge(true, 'Đã lưu Supabase');
-                alert('Đã đồng bộ cấu hình học phí & học bù lên Supabase!');
-            }
+            if (!supabaseClient) return alert('Đã lưu cục bộ.');
+            const { error } = await supabaseClient.from(SUPABASE_TABLE).upsert({ id: TUITION_RECORD_ID, data: tuitionData }, { onConflict: 'id' });
+            alert(error ? 'Lỗi lưu Supabase: ' + error.message : 'Đã lưu cấu hình học phí & ngân hàng lên Supabase!');
         }
 
         initApp();
