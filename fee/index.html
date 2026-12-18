@@ -417,7 +417,12 @@
             const attendedList = [...calc.presentSessions, ...calc.makeupSessions].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
 
             document.getElementById('slipPeriod').textContent = `${cls.name} • ${periodLabel}`;
-            document.getElementById('slipGreeting').textContent = `Dạ em chào phụ huynh, con đã học xong ${calc.billableSessions} buổi. Em xin phép gửi học phí ${calc.billableSessions} buổi con đã học ạ.`;
+            const greetingMonthLabel = scope === 'month' && month
+    ? `tháng ${Number(month.split('-')[1])}`
+    : (scope === 'last10' ? 'khóa 10 buổi gần nhất' : 'chương trình');
+
+document.getElementById('slipGreeting').textContent =
+    `Con đã học xong ${greetingMonthLabel}, cô xin phép gửi thông tin học phí ${greetingMonthLabel} của con ạ.`;
             document.getElementById('slipStudent').textContent = student.name;
             document.getElementById('slipRate').textContent = formatVND(calc.ratePerSession);
             document.getElementById('slipCount').textContent = `${calc.billableSessions} buổi`;
